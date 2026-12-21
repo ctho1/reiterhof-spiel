@@ -1,4 +1,4 @@
-![Der Reiterhof](bilder/titel.jpg)
+![Der Reiterhof](bilder/reiterhof.jpg)
 
 # Der Reiterhof
 
