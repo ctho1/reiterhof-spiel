@@ -1,0 +1,6 @@
+[["nav","http://127.0.0.1:8642/index.html"],["wait",9],["eval","window.__errs"],["shot","out/m1.png"],
+ ["nav","http://127.0.0.1:8642/index.html?auto=linda&nointro"],["wait",9],["eval","window.__errs"],
+ ["eval","(()=>{const p=__game.players[0]; p.pos.set(-16,0,4); p.yaw=-Math.PI/2+0.4; p.camYaw=p.yaw; return 1})()"],["wait",2.5],["shot","out/m2.png"],
+ ["eval","(()=>{const p=__game.players[0]; p.pos.set(-20,0,-6); p.yaw=Math.PI; p.camYaw=p.yaw; return 1})()"],["wait",2.5],["shot","out/m3.png"],
+ ["eval","(()=>{const p=__game.players[0]; p.pos.set(3,0,3); p.yaw=0.5; p.camYaw=p.yaw; return 1})()"],["wait",2.5],["shot","out/m4.png"]
+]

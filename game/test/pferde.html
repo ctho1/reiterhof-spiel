@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Pferde</title>
+<style>body{margin:0;overflow:hidden;background:#222}</style>
+<script type="importmap">{"imports":{"three":"../lib/three/build/three.module.js","three/addons/":"../lib/three/addons/"}}</script>
+</head><body>
+<script type="module">
+// Testseite: Pferde von allen Seiten. ?wer=blitz|pony|fohlen|funkel… &tack=1 &pose=graze|walk|trot|canter
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildCreature } from '../src/creatures.js';
+import { COATS, HORSE, PONY, FOAL } from '../src/coats.js';
+import { Tack, makeHorn } from '../src/tack.js';
+window.__errs = [];
+addEventListener('error', (e) => window.__errs.push(e.message));
+addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio);
+r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.35;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9d6e2);
+const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45;
+const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.02, 100);
+scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x6b5a4a, 0.75));
+const sun = new THREE.DirectionalLight(0xfff0da, 2.9); sun.position.set(3.5, 5, 3); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.012; scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x9aa37c, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const t0 = performance.now();
+const names = (q.get('wer') || 'Blitz').split(',');
+const hs = names.map((n, i) => {
+  const [coat, mat] = COATS[n];
+  const b = ['Shetty', 'Nebel'].includes(n) ? PONY : ['Pünktchen', 'Hüpfer', 'Bonbon'].includes(n) ? FOAL : HORSE;
+  const c = buildCreature('horse', b, coat, { ...mat });
+  c.group.position.x = (i - (names.length - 1) / 2) * 1.5; scene.add(c.group);
+  const h = { ...c, build: b, root: c.group, scale: 1, padColor: 0xf06aa8, game: { scene } };
+  if (n === 'Funkel') makeHorn(h);
+  if (q.has('tack')) { h.tack = new Tack(h, c.shape, b); h.tack.set({ saddle: true, bridle: true }); c.group.updateMatrixWorld(true); h.tack.update(); }
+  if (q.get('pose') === 'graze') { c.bones.neck.rotation.x = 0.85; c.bones.neck2.rotation.x = 0.75; c.bones.head.rotation.x = 0.25; }
+  return h;
+});
+window.hs = hs; window.view = (...a) => { cam.position.set(a[0], a[1], a[2]); cam.lookAt(a[3], a[4], a[5]); if (a[6]) { cam.fov = a[6]; cam.updateProjectionMatrix(); } return 1; };
+window.info = () => JSON.stringify({ ms: window.__ms, err: window.__errs, tri: hs.map((h) => [h.mesh.geometry.index.count / 3, h.hair.geometry.index.count / 3]) });
+window.__ms = Math.round(performance.now() - t0);
+view(-5.2, 1.35, 0.25, 0, 1.0, 0.25);
+function loop() { requestAnimationFrame(loop); r.render(scene, cam); window.__ready = true; }
+loop();
+</script></body></html>

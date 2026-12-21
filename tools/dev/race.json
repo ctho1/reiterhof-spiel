@@ -1,0 +1,5 @@
+[["nav","http://127.0.0.1:8642/index.html?auto=linda&nointro"],["wait",9],
+ ["eval","(()=>{const g=__game,p=g.players[0]; const h=g.horses.find(h=>h.name==='Wolke'); h.pos.set(-8,0,15.8); h.yaw=Math.PI/2; p.pos.set(-8.5,0,15); p.startMount(h); window.__h=h; return !!g.race})()"],["wait",2.5],
+ ["eval","(()=>{const g=__game,h=__h,T=g.race.track; let s=-4; window.__iv=setInterval(()=>{ s+=0.35; const a=T.along(s); h.pos.x=a.p.x; h.pos.z=a.p.z; h.yaw=Math.atan2(a.t.x,a.t.z); h.speed=8; }, 16); return T.LEN})()"],
+ ["wait",4],["shot","out/r1.png"],["wait",9],["shot","out/r2.png"],["wait",4.6],["shot","out/r3.png"],["wait",0.8],["shot","out/r4.png"],
+ ["eval","(()=>{clearInterval(__iv); return JSON.stringify({best:__game.save.best, errs:window.__errs, st:[...__game.race.state.values()].map(s=>[s.phase,s.lap,s.next,+s.time.toFixed(1)])})})()"]]

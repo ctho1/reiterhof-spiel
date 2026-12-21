@@ -1,0 +1,2 @@
+[["nav","http://127.0.0.1:8642/index.html?auto=linda&nointro"],["wait",9],
+ ["eval","(()=>{const p=__game.players[0]; p.pos.set(-4,0,4); p.yaw=Math.PI; p.camYaw=p.yaw; const f=__game.ambient.flies; f.slice(0,6).forEach((b,i)=>{b.g.position.set(-4+(i-3)*0.6,1.6+i*0.1,1.5); b.target.set(-4+(i-3)*0.6,1.5,0.5)}); return f.length})()"],["wait",1.2],["shot","out/a1.png"],["eval","JSON.stringify(window.__errs)"]]

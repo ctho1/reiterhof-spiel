@@ -1,0 +1,3 @@
+[["nav","http://127.0.0.1:8642/index.html?auto=both&nointro"],["wait",9],
+ ["eval","(()=>{const g=__game; document.getElementById('hud').style.display='none'; const [a,b]=g.players; a.pos.set(2,0,4); b.pos.set(3.1,0,4.2); a.yaw=b.yaw=Math.PI; for(const p of [a,b]){ p.updateCamera=function(dt,asp){ this.cam.position.set(2.55,1.4,1.9); this.cam.lookAt(2.55,1.05,4.1); this.cam.fov=40; this.cam.aspect=asp; this.cam.updateProjectionMatrix(); this.camLook=new (a.pos.constructor)(2.55,1.05,4.1);} } return 1})()"],
+ ["wait",2.5],["shot","out/girls.png"]]

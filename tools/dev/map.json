@@ -1,0 +1,3 @@
+[["nav","http://127.0.0.1:8642/index.html?auto=linda&nointro"],["wait",9],
+ ["eval","(()=>{const g=__game,W=g.world; document.getElementById('hud').style.display='none'; const p=g.players[0]; p.updateCamera=function(dt,a){ const c=this.cam; c.position.set(0,75,3.01); c.up.set(0,0,-1); c.lookAt(0,0,3); c.fov=40; c.aspect=a; c.updateProjectionMatrix(); this.camLook=c.position.clone().setY(0);}; return JSON.stringify({holz:W.holzstall,reit:W.reitstall,club:W.clubhaus,zones:W.zones,jumps:W.jumps.map(j=>[j.idx,+j.x.toFixed(1),+j.z.toFixed(1)]),spawn:W.spawn})})()"],
+ ["wait",3],["shot","out/map.png"]]

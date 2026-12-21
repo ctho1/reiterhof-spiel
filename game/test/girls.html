@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Figuren</title>
+<style>body{margin:0;overflow:hidden;background:#222}</style>
+<script type="importmap">{"imports":{"three":"../lib/three/build/three.module.js","three/addons/":"../lib/three/addons/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildGirl, LINDA, LOLLO } from '../src/characters.js';
+window.__errs = [];
+addEventListener('error', (e) => window.__errs.push(e.message));
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio);
+r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.25;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9e6e0);
+const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 30), innerWidth / innerHeight, 0.02, 100);
+cam.position.set(+(q.get('cx') ?? 0.6), +(q.get('cy') ?? 1.1), +(q.get('cz') ?? 3.2));
+cam.lookAt(+(q.get('tx') ?? 0.4), +(q.get('ty') ?? 0.8), 0);
+scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x6b5a4a, 0.75));
+const sun = new THREE.DirectionalLight(0xfff0da, 2.7); sun.position.set(-4, 4, 3); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.01; scene.add(sun);
+const fill = new THREE.DirectionalLight(0xdfe8ff, 0.55); fill.position.set(3, 2.5, 3); scene.add(fill);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: 0x8a7a66 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const t0 = performance.now();
+const a = buildGirl(LINDA); a.group.position.set(0, 0, 0); scene.add(a.group);
+const b = buildGirl(LOLLO); b.group.position.set(0.75, 0, 0.1); scene.add(b.group);
+document.title = 'build ' + Math.round(performance.now() - t0);
+window.girls = [a, b];
+let last = performance.now();
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (const g of [a, g2()]) g.update(dt, now / 1000);
+  r.render(scene, cam); }
+function g2() { return b; }
+requestAnimationFrame(loop);
+</script></body></html>

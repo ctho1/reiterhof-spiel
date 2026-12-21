@@ -1,0 +1,4 @@
+[["nav","http://127.0.0.1:8642/index.html?auto=linda&nointro&zeit=tag&wetter=sonne"],["wait",10],
+ ["eval","(()=>{const g=__game,p=g.players[0]; document.getElementById('hud').style.display='none'; p.pos.set(-20,0,-3); p.updateCamera=function(dt,a){const c=this.cam,V=c.position.constructor; c.position.set(-21.6,1.9,-4.6); c.lookAt(-24.6,1.1,-6.1); c.fov=50; c.aspect=a; c.updateProjectionMatrix(); this.camLook=new V(-24.6,1.1,-6.1);}; return JSON.stringify(window.__errs)})()"],["wait",3],["shot","out/tack.png"],
+ ["eval","(()=>{const p=__game.players[0]; delete p.updateCamera; p.pos.set(-1,0,7); p.yaw=Math.PI; p.camYaw=p.yaw; return 1})()"],["wait",0.5],
+ ["down","KeyW"],["wait",0.5],["press","Space"],["wait",0.25],["shot","out/jump_real.png"],["up","KeyW"],["eval","JSON.stringify(window.__errs)"]]

@@ -1,0 +1,5 @@
+[["nav","http://127.0.0.1:8642/index.html?auto=linda&nointro"],["wait",9],["eval","window.__errs"],
+ ["eval","(()=>{const p=__game.players[0]; p.pos.set(-1,0,2); p.yaw=Math.PI; p.camYaw=p.yaw; __game.day.set('abend'); return 1})()"],["wait",4],["shot","out/n_abend.png"],
+ ["eval","(()=>{__game.day.set('nacht'); return 1})()"],["wait",4],["shot","out/n_nacht.png"],
+ ["eval","(()=>{const p=__game.players[0]; p.pos.set(10,0,12.5); p.yaw=Math.PI*0.95; p.camYaw=p.yaw; return 1})()"],["wait",3],["shot","out/n_nacht2.png"],
+ ["eval","(()=>{__game.day.set('tag'); return window.__errs})()"],["wait",4]]

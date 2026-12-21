@@ -1,0 +1,4 @@
+Echte Tierstimmen von BigSoundBank (https://bigsoundbank.com), Lizenz CC0 (gemeinfrei, frei nutzbar).
+Zugeschnitten mit tools/ton_aufbereiten.py. Nummern der Originale: https://bigsoundbank.com/UPLOAD/mp3/<Nummer>.mp3
+wiehern 0863 1541 1542 | brummeln 1212 1214 1217 | schnauben 0285 0286 1543 | hund 2954 | katze 0494 1476 1478 | schnurren 0436
+huhn 0453 0976 | kauen 0862 | amsel 3474 3476 3480 3483 3490 3495 | rotkehlchen 1667 1671 1673 | nachtigall 3086 3087 | kauz 1763 | grillen 1020

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Tiere</title>
+<style>body{margin:0;overflow:hidden;background:#222}</style>
+<script type="importmap">{"imports":{"three":"../lib/three/build/three.module.js","three/addons/":"../lib/three/addons/"}}</script>
+</head><body>
+<script type="module">
+// Testseite: Pferde von allen Seiten. ?wer=blitz|pony|fohlen|funkel… &tack=1 &pose=graze|walk|trot|canter
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildCreature } from '../src/creatures.js';
+import { COATS, HORSE, PONY, FOAL } from '../src/coats.js';
+import { Tack, makeHorn } from '../src/tack.js';
+window.__errs = [];
+addEventListener('error', (e) => window.__errs.push(e.message));
+addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio);
+r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.35;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9d6e2);
+const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45;
+const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.02, 100);
+scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x6b5a4a, 0.75));
+const sun = new THREE.DirectionalLight(0xfff0da, 2.9); sun.position.set(3.5, 5, 3); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.012; scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x9aa37c, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const t0 = performance.now();
+// Reihe: Tupfi, Bruno, Katze, Hase, Huhn, Hahn; ?sitz=1 zeigt Hunde und Katzen im Sitzen
+const LIST = [
+  ['dog', { floppy: true }, { body: 0xf7f5f1, ear: 0xf7f5f1 }, { pattern: 2, patColor: 0x141212, patScale: 24 }],
+  ['dog', { floppy: true, bodyR: 0.17, legH: 0.32, fluffyTail: true }, { body: 0x1b1614, chest: 0xf4f0ea, blaze: 0xf4f0ea, cheeks: 0xa0562a, paw: 0xf4f0ea, tail: 0x1b1614 }, {}],
+  ['cat', {}, { body: 0xe08a3c, ear: 0xe08a3c }, { pattern: 1, patColor: 0xf6efe6, patScale: 6 }],
+  ['rabbit', {}, { body: 0x8a5a34, ear: 0x8a5a34 }, {}],
+  ['chicken', {}, { body: 0x9a5a2a, tail: 0x6a3a1a, wing: 0x9a5a2a }, {}],
+  ['chicken', {}, { body: 0xf2efe8, tail: 0xe8e4dc, wing: 0xf2efe8 }, {}],
+];
+const xs = [-1.45, -0.72, 0.02, 0.52, 0.95, 1.4];
+const as = LIST.map(([k, b, c, m], i) => { const t = performance.now(), a = buildCreature(k, b, c, m); a.ms = Math.round(performance.now() - t); a.group.position.x = xs[i]; a.group.rotation.y = +(q.get('dreh') ?? 0.9); scene.add(a.group);
+  const s = a.meta.sit, B = a.bones; if (s && q.has('sitz')) { B.body.rotation.x = -s.th; B.body.position.y += s.dy; B.fL1.rotation.x = B.fR1.rotation.x = s.th; B.hL1.rotation.x = B.hR1.rotation.x = s.hip; B.hL2.rotation.x = B.hR2.rotation.x = s.knee; B.head.rotation.x = s.th * 0.92; B.tail1.rotation.x = s.th - 0.1; }
+  return a; });
+window.info = () => JSON.stringify({ err: window.__errs, ms: as.map((a) => a.ms), tri: as.map((a) => a.mesh.geometry.index.count / 3 | 0) });
+window.view = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); };
+view(0, 0.75, 4.6, 0, 0.3, 0);
+const loop = () => { r.render(scene, cam); window.__ready = true; requestAnimationFrame(loop); }; loop();
+</script></body></html>

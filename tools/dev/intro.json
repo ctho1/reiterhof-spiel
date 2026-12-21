@@ -1,0 +1,1 @@
+[["nav","http://127.0.0.1:8642/index.html?auto=both"],["wait",8.6],["shot","out/i1.png"],["wait",2.5],["shot","out/i2.png"],["wait",2.5],["shot","out/i3.png"],["wait",2.5],["shot","out/i4.png"],["wait",4],["shot","out/i5.png"],["eval","JSON.stringify(window.__errs)"]]

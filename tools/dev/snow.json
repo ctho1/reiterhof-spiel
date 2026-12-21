@@ -1,0 +1,3 @@
+[["nav","http://127.0.0.1:8642/index.html?auto=linda&nointro&wetter=schnee&zeit=tag"],["wait",10],["eval","JSON.stringify(window.__errs)"],
+ ["eval","(()=>{const p=__game.players[0]; p.pos.set(-6,0,6.5); p.yaw=Math.PI*0.85; p.camYaw=p.yaw; return 1})()"],["wait",3],["shot","out/s1.png"],
+ ["eval","(()=>{const p=__game.players[0]; p.pos.set(6,0,13.2); p.yaw=Math.PI*1.05; p.camYaw=p.yaw; __game.day.set('nacht'); return 1})()"],["wait",4],["shot","out/s2.png"],["eval","JSON.stringify(window.__errs)"]]

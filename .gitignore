@@ -1,0 +1,13 @@
+.DS_Store
+__pycache__/
+# gebaute Programme und Zwischenstände
+*.app/
+ios/build/
+ios/game/
+sicherungen/
+# Privates bleibt zu Hause
+fotos/
+film/
+# Originalaufnahmen (CC0, Nummern und Adressen stehen in game/assets/ton/QUELLEN.txt)
+tools/ton_quellen/
+.Rhistory

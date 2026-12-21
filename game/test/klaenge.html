@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klänge & Musik – Hörprobe</title>
+<style>
+  body { font: 15px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 16px 20px 40px; background: #f6f1e7; color: #3a2e22; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 22px 0 8px; color: #6b4a2b; }
+  p.hint { margin: 0 0 12px; color: #6d6052; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid #c9b79c; background: #fffaf2; cursor: pointer; }
+  button:hover { background: #fff1da; }
+  button.on { background: #7aa95c; border-color: #5d8a43; color: #fff; }
+  button.big { font-size: 17px; padding: 10px 18px; background: #e9a23b; border-color: #c88420; color: #fff; }
+  .box { background: #fffdf8; border: 1px solid #e3d6c0; border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
+  #meter { width: 260px; height: 12px; background: #e8dfd0; border-radius: 6px; overflow: hidden; }
+  #meter > div { height: 100%; width: 0; background: linear-gradient(90deg, #7aa95c, #e9c23b 75%, #d9583b); transition: width 60ms linear; }
+  .small { font-size: 13px; color: #6d6052; }
+  label { display: inline-flex; gap: 6px; align-items: center; }
+</style>
+</head><body>
+<h1>🎵 Klänge & Musik – Hörprobe</h1>
+<p class="hint">Hier kann man alle Geräusche, die Musik und die Natur-Klänge des Reiterhofs einzeln anhören (diese Seite gehört nicht zum Spiel).
+Beim ersten Tippen wird der Ton eingeschaltet.</p>
+
+<div class="row">
+  <button class="big" id="start">▶︎ Ton einschalten</button>
+  <div id="meter"><div></div></div>
+  <span class="small" id="peak">–</span>
+</div>
+<div class="box small" id="info">Noch nicht gestartet.</div>
+
+<h2>Musik</h2>
+<div class="row">
+  <button id="music" class="on">🎵 Musik: an</button>
+  <span class="small">Stimmung:</span>
+  <button data-mood="tag" class="on">☀️ Tag</button>
+  <button data-mood="abend">🌇 Abend</button>
+  <button data-mood="nacht">🌙 Nacht</button>
+  <label class="small">Lautstärke gesamt <input id="vol" type="range" min="0" max="1.2" step="0.05" value="0.8"></label>
+</div>
+<div class="box small" id="musinfo">Die Musik beginnt, sobald alle Instrumente vorbereitet sind (dauert ca. eine Sekunde).</div>
+
+<h2>Natur im Hintergrund</h2>
+<div class="row">
+  <span class="small">Tageszeit:</span>
+  <button data-phase="tag" class="on">☀️ Tag (Vögel)</button>
+  <button data-phase="abend">🌇 Abend</button>
+  <button data-phase="nacht">🌙 Nacht (Grillen, Eule)</button>
+</div>
+<div class="row" style="margin-top:8px">
+  <span class="small">Wetter:</span>
+  <button data-weather="sonne" class="on">☀️ Sonne</button>
+  <button data-weather="regen">🌧️ Regen</button>
+  <button data-weather="schnee">❄️ Schnee (Wind)</button>
+  <button id="ambOff">🔇 Natur aus</button>
+</div>
+
+<div id="fx"></div>
+
+<script type="module">
+import { Audio } from '../src/audio.js';
+window.__errs = [];
+addEventListener('error', (e) => window.__errs.push(String(e.message)));
+addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));
+
+const a = new Audio();
+window.audio = a;
+let ambOn = true, phase = 'tag', weather = 'sonne';
+const horse = {};   // Platzhalter-Position (für die Galopp-Betonung)
+const $ = (s) => document.querySelector(s);
+
+function start() {
+  if (a.ctx) { a.init(); return; }
+  a.setAmbience(phase, weather);
+  a.setMood('tag');
+  a.init();
+  $('#start').textContent = '🔊 Ton ist an';
+  const an = a.ctx.createAnalyser(); an.fftSize = 1024; a.comp.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  let hold = 0;
+  const tick = () => {
+    an.getFloatTimeDomainData(buf);
+    let p = 0;
+    for (const x of buf) p = Math.max(p, Math.abs(x));
+    hold = Math.max(p, hold * 0.97);
+    $('#meter > div').style.width = Math.min(100, hold * 110) + '%';
+    $('#peak').textContent = 'Spitze ' + (20 * Math.log10(hold + 1e-6)).toFixed(0) + ' dB';
+    requestAnimationFrame(tick);
+  };
+  tick();
+  a.ready.then(() => showInfo());
+  setInterval(showInfo, 500);
+}
+function showInfo() {
+  const s = a.stats;
+  $('#info').textContent = `Start (init): ${s.initMs.toFixed(0)} ms, davon AudioContext ${s.ctxMs.toFixed(0)} ms · Vorberechnung: ${s.renderMs.toFixed(0)} ms in ${s.chunks} Häppchen (längstes ${s.longestChunkMs.toFixed(0)} ms) · Musik bereit nach ${s.musicReadyMs.toFixed(0)} ms · Abtastrate ${a.ctx.sampleRate} Hz` + (s.errors.length ? ' · FEHLER: ' + s.errors.join('; ') : '');
+  const M = a.mus;
+  if (M) {
+    const names = { Nebel: 'Nebel', Mond: 'Mond', Sterne: 'Sterne', Stille: 'Stille' };
+        $('#musinfo').textContent = `Durchgang ${M.pass + 1} · ${names[M.name] || M.name}, Akkord ${M.bi} · Stimmung: ${M.mood}${M.pendingMood ? ' → ' + M.pendingMood + ' (ab dem nächsten Akkord)' : ''}`;
+  }
+}
+const sel = (attr, val) => document.querySelectorAll(`[${attr}]`).forEach((b) => b.classList.toggle('on', b.getAttribute(attr) === val));
+
+$('#start').onclick = start;
+$('#music').onclick = () => { start(); a.setMusic(!a.musicOn); $('#music').textContent = a.musicOn ? '🎵 Musik: an' : '🔇 Musik: aus'; $('#music').classList.toggle('on', a.musicOn); };
+document.querySelectorAll('[data-mood]').forEach((b) => b.onclick = () => { start(); a.setMood(b.dataset.mood); sel('data-mood', b.dataset.mood); });
+document.querySelectorAll('[data-phase]').forEach((b) => b.onclick = () => { start(); phase = b.dataset.phase; ambOn = true; a.ambGain && (a.ambGain.gain.value = 1); a.setAmbience(phase, weather); sel('data-phase', phase); });
+document.querySelectorAll('[data-weather]').forEach((b) => b.onclick = () => { start(); weather = b.dataset.weather; ambOn = true; a.ambGain && (a.ambGain.gain.value = 1); a.setAmbience(phase, weather); sel('data-weather', weather); });
+$('#ambOff').onclick = () => { start(); ambOn = !ambOn; a.ambGain.gain.setTargetAtTime(ambOn ? 1 : 0, a.ctx.currentTime, 0.3); $('#ambOff').textContent = ambOn ? '🔇 Natur aus' : '🔈 Natur an'; };
+$('#vol').oninput = (e) => { if (a.master) a.master.gain.value = +e.target.value; };
+
+// wiederholt aufrufen (Hufe, Schaukel)
+let rep = null;
+function repeat(fn, perSec, sec) {
+  clearInterval(rep);
+  let n = Math.round(perSec * sec);
+  fn();
+  rep = setInterval(() => { if (--n <= 0) clearInterval(rep); else fn(); }, 1000 / perSec);
+}
+const hoof = (speed, pony, snow) => () => { const st = speed < 2.8 ? 1.9 : speed < 5.6 ? 2.9 : 4.4; repeat(() => a.hoof(horse, { pony, speed, snow, mine: true }), Math.min(9, speed / st * 4), 3); };
+
+const GROUPS = [
+  ['👧 Kinder', [
+    ['Schritte', () => repeat(() => a.step(1), 3.2, 2)],
+    ['Schritte im Schnee', () => repeat(() => a.step(1, false, true), 2.4, 4)],
+    ['Rennen im Schnee', () => repeat(() => a.step(1.1, false, true), 4.2, 3)],
+    ['Landen im Schnee', () => a.land(true)],
+    ['Schritte im Wasser', () => repeat(() => a.step(1.5, true), 3, 2)],
+    ['Sprung', () => a.jump(false)],
+    ['kleiner Sprung', () => a.jump(true)],
+    ['Klettern', () => { a.climb(); repeat(() => a.step(0.5), 4, 1.5); }],
+    ['Landen', () => a.land()],
+  ]],
+  ['🐴 Pferde', [
+    ['Hufe: Schritt', hoof(1.5)],
+    ['Hufe: Trab', hoof(4)],
+    ['Schnee: Schritt', hoof(1.5, false, true)],
+    ['Schnee: Trab', hoof(4, false, true)],
+    ['Schnee: Galopp', hoof(9, false, true)],
+    ['Hufe: Galopp', hoof(9)],
+    ['Hufe: schneller Galopp', hoof(14)],
+    ['Pony-Galopp', hoof(9, true)],
+    ['Wiehern (Pferd)', () => a.whinny(1, 0.3)],
+    ['Wiehern (Pony)', () => a.whinny(1.3, 0.3)],
+    ['Wiehern (Fohlen)', () => a.whinny(1.6, 0.3)],
+    ['Brummeln (Begrüßung)', () => a.nicker()],
+    ['Schnauben', () => a.snort()],
+    ['Schnurren', () => a.purr()],
+    ['Amsel', () => a.play(a.pick('bird'), 0.052, { dest: a.ambGain, rev: 0.4 })],
+    ['Rotkehlchen', () => a.play(a.pick('robin'), 0.052, { dest: a.ambGain, rev: 0.4 })],
+    ['Nachtigall', () => a.play(a.pick('nightbird'), 0.052, { dest: a.ambGain, rev: 0.4 })],
+    ['Waldkauz', () => a.play(a.pick('owl'), 0.06, { dest: a.ambGain, rev: 0.6 })],
+    ['Pferd springt', () => a.jumpHorse()],
+    ['Fressen', () => a.munch()],
+    ['Trinken', () => a.slurp()],
+    ['Striegeln', () => repeat(() => a.brush(), 2.5, 2)],
+    ['Decke auflegen', () => a.rustle()],
+    ['Führstrick einhaken', () => a.clip()],
+  ]],
+  ['🦄 Einhorn', [
+    ['Magie (leuchtendes Horn)', () => a.magic(horse)],
+    ['Magie 3× hintereinander', () => repeat(() => a.magic(horse), 1.2, 2.5)],
+  ]],
+  ['🏡 Hof', [
+    ['Stalltür', () => a.door()],
+    ['Mistgabel', () => a.fork()],
+    ['Platschen', () => a.splash()],
+    ['Ball springt', () => repeat(() => a.bounce(horse), 2.5, 1.6)],
+    ['Aufheben', () => a.pickup()],
+    ['Ablegen', () => a.drop()],
+  ]],
+  ['🐶 Tiere', [
+    ['Hund', () => a.bark(horse, 1.1)],
+    ['großer Hund', () => a.bark(horse, 0.75)],
+    ['Katze', () => a.meow(horse)],
+    ['Huhn', () => { a.cluck(horse); setTimeout(() => a.cluck(horse), 400); }],
+  ]],
+  ['🛝 Spielplatz', [
+    ['Schaukel sanft', () => repeat(() => a.swing(horse, 0.35), 0.85, 6)],
+    ['Schaukel kräftig', () => repeat(() => a.swing(horse, 1), 0.85, 6)],
+    ['Rutsche', () => a.slide()],
+    ['Trampolin leicht', () => a.boing(horse, 0.25)],
+    ['Trampolin stark', () => a.boing(horse, 1)],
+    ['Wippe', () => repeat(() => a.seesaw(horse), 0.8, 4)],
+  ]],
+  ['⭐ Belohnungen', [
+    ['Glitzern', () => a.sparkle()],
+    ['Münze', () => a.coin()],
+    ['Hufeisen gefunden', () => a.horseshoe()],
+    ['Aufgabe geschafft', () => a.success()],
+    ['Fanfare', () => a.fanfare()],
+  ]],
+];
+const fx = $('#fx');
+for (const [title, items] of GROUPS) {
+  const h = document.createElement('h2'); h.textContent = title; fx.appendChild(h);
+  const row = document.createElement('div'); row.className = 'row'; fx.appendChild(row);
+  for (const [label, fn] of items) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = () => { start(); if (a._sfxReady) fn(); else setTimeout(fn, 500); };   // ganz am Anfang kurz warten, bis alles vorbereitet ist
+    row.appendChild(b);
+  }
+}
+</script>
+</body></html>
