@@ -90,7 +90,7 @@ export class PhysicsWorld {
   }
   // Boden unter Punkt: hoechste Oberseite <= y + step
   groundAt(x, z, y, r = 0.15, step = 0.35) {
-    let g = 0;
+    let g = this.terrain ? this.terrain(x, z) : 0;   // Gelände draußen: Hügel der Weiten Wiese
     let gc = null;
     for (const c of this.query(x, z, r + 0.5)) {
       if (c.type !== 'solid' || !c.walkable) continue;
@@ -113,6 +113,8 @@ export class PhysicsWorld {
       }
       if (!moved) break;
     }
+    this.edge = null;
+    if (this.limit) { this.edge = this.limit(pos, r); return hit; }
     const b = this.bounds;
     if (pos.x < b.minX + r) pos.x = b.minX + r;
     if (pos.x > b.maxX - r) pos.x = b.maxX - r;

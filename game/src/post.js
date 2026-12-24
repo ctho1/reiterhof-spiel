@@ -43,7 +43,7 @@ void main(){
   col *= expo*mix(vec3(1.), vec3(1.035, 1.0, 0.955), warm);
   vec2 q = vUv-.5; col *= 1.-vig*dot(q,q)*1.4;
   col = agx(col);
-  col = mix(col, col*col*(3.-2.*col), .24);
+  col = mix(col, col*col*(3.-2.*col), .34);
   col += (ign(gl_FragCoord.xy + fract(time)*61.) - .5)/255.*1.5;
   gl_FragColor = vec4(col, 1.);
 }`;
@@ -110,8 +110,10 @@ export class View {
   setGrade(bloom, expo, sat) {
     this.bloom.strength = bloom; this.fin.u.expo.value = expo; this.fin.u.sat.value = sat;
   }
-  render(x, y, dt, time, focus) {
+  render(x, y, dt, time, focus, dof) {
     const u = this.fin.u;
+    // Tiefenunschärfe: im Film kräftig, beim Spielen nur ein Hauch, damit die weite Landschaft klar bleibt
+    if (dof !== undefined) u.aperture.value = dof;
     u.time.value = time;
     if (focus) u.focus.value += (focus - u.focus.value) * Math.min(1, dt * 6);
     this.c.render(dt);

@@ -1,5 +1,6 @@
 // Spielfigur: Steuerung, Animation, Kamera
 import * as THREE from 'three';
+import { outside } from './terrain.js';
 import { buildGirl } from './characters.js';
 import { makeItemMesh } from './items.js';
 
@@ -43,7 +44,7 @@ export class Player {
     this.stepT = 0;
     this.prompt = '';
     // Kamera
-    this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 420);
+    this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 640);
     this.camYaw = this.yaw;
     this.camPos = new THREE.Vector3().copy(spawn).add(new THREE.Vector3(0, 3, 5));
     this.camLook = new THREE.Vector3().copy(spawn);
@@ -128,7 +129,7 @@ export class Player {
       this.anim.land = 0.5;
     } else if (this.pos.y <= gr.h + 0.001) {
       this.pos.y = gr.h; this.vy = 0; this.onGround = true; this.lastGroundY = gr.h;
-      if (gr.h < 0.05) this.lastSafe.copy(this.pos);
+      if (gr.h < 0.05 || !gr.col) this.lastSafe.copy(this.pos);
     } else if (this.pos.y > gr.h + 0.08) this.onGround = false;
     else if (this.vy <= 0) { this.pos.y = damp(this.pos.y, gr.h, 25, dt); this.onGround = true; }
     // gelandet: beide Füße drücken sich ein
@@ -388,7 +389,7 @@ export class Player {
       if (t === 'swing') {
         const s = this.play.ref, kick = THREE.MathUtils.clamp(-s.vel * 0.35, -0.6, 0.6);
         legL1 = legR1 = -1.35 - kick * 0.3; legL2 = legR2 = 1.1 - kick;
-        armL1x = armR1x = -2.55; armL2 = armR2 = -0.35; armL1z = -0.18; armR1z = 0.18;
+        armL1x = armR1x = -2.55; armL2 = armR2 = -0.35; armR1z = this.S < 1.2 ? 0.72 : 0.31; armL1z = -armR1z;
         spine = -0.1 + kick * 0.15; chest = 0;
       } else if (t === 'seesaw') {
         legL1 = legR1 = -1.25; legL2 = legR2 = 1.25;
@@ -449,7 +450,9 @@ export class Player {
     // Haare schwingen leicht (Kopf neigt)
     b.head.rotation.z = Math.sin(ph) * amp * 0.04;
     // Augen eilen dem Kopf voraus, Blinzeln, Haarschwung
-    this.c.update?.(dt, a.t, (look - a.look) * 1.2, riding ? 0.1 : 0);
+    // Freude: Lachen beim Galopp und Sprung, auf dem Spielplatz und beim Jubeln
+    const m = this.mount, joy = a.celebrate > 0 || (m && (Math.abs(m.speed) > 5.5 || !m.onGround)) ? 1 : this.play ? 0.9 : a.air * 0.6;
+    this.c.update?.(dt, a.t, (look - a.look) * 1.2, riding ? 0.1 : 0, joy);
   }
 
   // ---------- Kamera ----------
@@ -465,7 +468,9 @@ export class Player {
     this.camYaw += angDiff(this.camYaw, yaw) * (1 - Math.exp(-(this.lookHeld ? 14 : riding ? 3.2 : 3.6) * dt));
     const spd = Math.abs(target.speed);
     const dist = riding ? 6.2 + spd * 0.12 : 4.6 + spd * 0.08;
-    const height = riding ? 3.2 : 2.5;
+    // draußen zu Pferd etwas tiefer und mit mehr Horizont: So sieht man die weite Landschaft vor sich
+    const open = riding && this.game.physics.terrain ? 1 : 0;
+    const height = riding ? 3.2 - open * 0.55 : 2.5;
     const look = tmp.copy(target.pos).add(new THREE.Vector3(0, riding ? 1.8 : this.height * 0.85, 0));
     this.camLook.x = damp(this.camLook.x, look.x, 12, dt);
     this.camLook.z = damp(this.camLook.z, look.z, 12, dt);
@@ -489,12 +494,18 @@ export class Player {
       else want.lerpVectors(this.camLook, full, Math.max(0.12, Math.min(k, t2 - 0.06)));
     }
     // Raumgrenzen
-    want.x = THREE.MathUtils.clamp(want.x, -33.3, (this.game.physics.bounds?.maxX ?? 33.6) - 0.3);
-    want.z = THREE.MathUtils.clamp(want.z, -19.3, 25.3);
-    want.y = THREE.MathUtils.clamp(want.y, 0.6, 30);
+    if (P.terrain) {
+      // draußen: nicht in den Wald geraten und immer über dem Boden bleiben
+      for (let i = 0; i < 6 && outside(want.x, want.z) > 1.6; i++) want.lerp(this.camLook, 0.15);
+      want.y = Math.min(40, Math.max(want.y, P.terrain(want.x, want.z) + 0.6));
+    } else {
+      want.x = THREE.MathUtils.clamp(want.x, -33.3, (P.bounds?.maxX ?? 33.6) - 0.3);
+      want.z = THREE.MathUtils.clamp(want.z, -19.3, 25.3);
+      want.y = THREE.MathUtils.clamp(want.y, 0.6, 30);
+    }
     this.camPos.lerp(want, 1 - Math.exp(-8 * dt));
     this.cam.position.copy(this.camPos);
-    this.cam.lookAt(this.camLook);
+    this.cam.lookAt(this.camLook.x, this.camLook.y + (this.camUp = damp(this.camUp ?? 0, open * 0.55, 3, dt)), this.camLook.z);
     this.cam.aspect = aspect;
     const fov = 55 + (riding ? Math.min(12, spd * 1.2) : 0);
     this.cam.fov = damp(this.cam.fov, fov, 3, dt);

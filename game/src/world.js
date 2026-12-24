@@ -328,7 +328,7 @@ export function buildWorld(scene) {
   const matN = T.photoTex('matgrass_n', [mw / 2.4, md / 2.4]);
   const matMesh = new THREE.Mesh(new THREE.PlaneGeometry(mw, md), std({ map: matData.texture, roughness: 0.92, ...(matN ? { normalMap: matN, normalScale: new THREE.Vector2(0.9, 0.9) } : {}) }));
   matMesh.rotation.x = -Math.PI / 2; matMesh.position.set((MAT.x0 + MAT.x1) / 2, 0.025, (MAT.z0 + MAT.z1) / 2);
-  matMesh.receiveShadow = true; scene.add(matMesh);
+  matMesh.receiveShadow = true; scene.add(matMesh); (W.indoor ??= []).push(matMesh);
   // lila Einfassung des Spielteppichs: nur im Kinderzimmer
   for (const [w, d, x, z] of [[mw, 0.28, 0, -md / 2 + 0.14], [mw, 0.28, 0, md / 2 - 0.14], [0.28, md, -mw / 2 + 0.14, 0], [0.28, md, mw / 2 - 0.14, 0]]) {
     const e = new THREE.Mesh(new THREE.PlaneGeometry(w, d), std({ color: 0x5b2a86, roughness: 0.95 }));
@@ -360,7 +360,7 @@ export function buildWorld(scene) {
   }
   // Wegweiser
   B.box(0.18, 2.6, 0.18, 1.5, 0, -1.2, M.pineDark, {});
-  const signs = [['Reitstall ▲', 0.3, 0x5b3a1f], ['Koppel ▶', -0.9, 0x2e6b2e], ['◀ Reitplatz', 2.3, 0x7a3fb0], ['Teich ▶', -0.4, 0x1f5fa8]];
+  const signs = [['Reitstall ▲', 0.3, 0x5b3a1f], ['Koppel ▶', -0.9, 0x2e6b2e], ['◀ Reitplatz', 2.3, 0x7a3fb0], ['Weite Wiese ▼', -0.4, 0x3f7a2c]];
   signs.forEach(([txt, rot, col], i) => {
     const m = std({ map: T.textTex(txt, { w: 512, h: 128, bg: '#fff8e8', color: '#' + new THREE.Color(col).getHexString(), size: 64, border: '#' + new THREE.Color(col).getHexString() }), roughness: 0.6 });
     const sign = new THREE.Mesh(new RoundedBoxGeometry(1.6, 0.4, 0.06, 2, 0.02), [M.pine, M.pine, M.pine, M.pine, m, m]);
@@ -451,15 +451,19 @@ export function buildWorld(scene) {
     W.horseshoes.push([26, 2.05, 17.5]);
   }
   // ---------- Kaninchengehege ----------
+  // (steht neben dem Hühnerhof: Dort ist Platz, und der Weg an der Koppel vorbei bleibt frei)
   {
-    const x0 = 14.6, x1 = 18.6, z0 = -9.4, z1 = -6.5;
-    const fh = 0.5;
-    B.box(x1 - x0, fh, 0.05, (x0 + x1) / 2, 0, z0, M.wire, { round: 0, shadow: false, uv: 0.22 });
-    B.box(x1 - x0, fh, 0.05, (x0 + x1) / 2, 0, z1, M.wire, { round: 0, shadow: false, uv: 0.22 });
-    B.box(0.05, fh, z1 - z0, x0, 0, (z0 + z1) / 2, M.wire, { round: 0, shadow: false, uv: 0.22 });
-    B.box(0.05, fh, z1 - z0, x1, 0, (z0 + z1) / 2, M.wire, { round: 0, shadow: false, uv: 0.22 });
-    B.box(1.4, 0.8, 1, x1 - 0.9, 0, z0 + 0.7, M.pine, { uv: 1 });
-    B.box(1.6, 0.1, 1.2, x1 - 0.9, 0.8, z0 + 0.7, M.red, {});
+    const x0 = 28.0, x1 = 32.4, z0 = 14.2, z1 = 17.6;
+    const fh = 0.5, side = (w, d, x, z) => B.box(w, fh, d, x, 0, z, M.wire, { round: 0, shadow: false, uv: 0.22 });
+    side(x1 - x0, 0.05, (x0 + x1) / 2, z0); side(x1 - x0, 0.05, (x0 + x1) / 2, z1); side(0.05, z1 - z0, x1, (z0 + z1) / 2);
+    for (const [px, pz] of [[x0 + 0.1, z0], [x0 + 0.1, z1], [(x0 + x1) / 2, z0], [(x0 + x1) / 2, z1], [x1, z0], [x1, z1], [x1, (z0 + z1) / 2]]) { B.box(0.1, 0.62, 0.1, px, 0, pz, M.pineDark, { collide: false }); B.box(0.14, 0.05, 0.14, px, 0.62, pz, M.red, { collide: false }); }
+    B.box(1.4, 0.8, 1, x1 - 0.95, 0, z1 - 0.75, M.pine, { uv: 1 });
+    B.box(1.6, 0.1, 1.2, x1 - 0.95, 0.8, z1 - 0.75, M.red, {});
+    B.box(0.34, 0.36, 0.03, x1 - 1.2, 0, z1 - 1.26, M.black, { collide: false, round: 0 });
+    B.box(0.5, 0.12, 0.3, x0 + 0.7, 0, z0 + 0.6, M.pineDark, { collide: false });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), std({ map: T.textTex('🥕 Kaninchen', { w: 512, h: 144, size: 70, bg: '#fff8e8', color: '#b0561a', border: '#b0561a' }), roughness: 0.6, side: THREE.DoubleSide }));
+    sign.position.set((x0 + x1) / 2, 0.95, z0 - 0.02); sign.rotation.y = Math.PI; scene.add(sign);
+    for (const s of [-0.6, 0.6]) B.box(0.06, 1.0, 0.06, (x0 + x1) / 2 + s, 0, z0, M.pineDark, { collide: false });
     W.zones.rabbits = { x0: x0 + 0.4, x1: x1 - 0.4, z0: z0 + 0.4, z1: z1 - 0.4 };
   }
   // ---------- Futterstation am Reitstall ----------
@@ -614,14 +618,15 @@ function buildHolzstall(W, B, M, station) {
       const doorLen = boxLen - fixedLen;
       const dz = side < 0 ? z1 - doorLen / 2 : z0 + doorLen / 2;
       const isTack = side < 0 && i === 4;
+      let door = null;
       if (!isTack) {
-        const door = slidingDoor(W, B, M, scene, { x: front + side * -0.14, z: dz, len: doorLen, h: 1.4, axis: 'z', openDir: side < 0 ? -1 : 1, mat: M.plywood, sticker: stickers[i], face: side < 0 ? 1 : -1 });
+        door = slidingDoor(W, B, M, scene, { x: front + side * -0.14, z: dz, len: doorLen, h: 1.4, axis: 'z', openDir: side < 0 ? -1 : 1, mat: M.plywood, sticker: stickers[i], face: side < 0 ? 1 : -1 });
         door.label = 'Boxentür';
       } else {
         // Sattelkammer: offen
       }
       const name = names[(side < 0 ? 0 : 5) + i];
-      const zone = { x0: x0 + 0.5, x1: x1 - 0.5, z0: z0 + 0.45, z1: z1 - 0.45, name, tack: isTack };
+      const zone = { x0: x0 + 0.5, x1: x1 - 0.5, z0: z0 + 0.45, z1: z1 - 0.45, name, tack: isTack, door };
       W.zones.holz.push(zone);
       if (!isTack) W.manureSpots.push([(x0 + x1) / 2 + side * 0.6, (z0 + z1) / 2 + 0.4]);
       // Namensschild
@@ -720,7 +725,7 @@ function buildReitstall(W, B, M, station, scene) {
       const door = slidingDoor(W, B, M, scene, { x: bx1 - doorLen / 2 - 0.05, z: frontZ + (row === 0 ? 0.14 : -0.14), len: doorLen, h: 1.45, axis: 'x', openDir: -1, mat: M.laminate, sticker: [0xf06aa8, 0x2e6fd8, 0xf3b31c, 0x2f9a4a][i], face: row === 0 ? 1 : -1 });
       door.label = 'Boxentür';
       const name = names[row * 4 + i];
-      W.zones.reit.push({ x0: bx0 + 0.55, x1: bx1 - 0.55, z0: rz0 + 0.5, z1: rz1 - 0.5, name });
+      W.zones.reit.push({ x0: bx0 + 0.55, x1: bx1 - 0.55, z0: rz0 + 0.5, z1: rz1 - 0.5, name, door });
       W.manureSpots.push([(bx0 + bx1) / 2 + 0.4, (rz0 + rz1) / 2 + (row ? 0.5 : -0.5)]);
       if (name) {
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.32), new THREE.MeshStandardMaterial({ map: T.textTex(name, { w: 256, h: 96, size: 52, bg: '#ffffff', border: '#e86aa0' }) }));

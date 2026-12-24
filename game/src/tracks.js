@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LOD } from './detail.js';
 import { U } from './snow.js';
+import { landN } from './terrain.js';
 
 const C = 128, KINDS = ['shoe', 'hoof', 'paw', 'cat', 'rabbit', 'chicken', 'body'];
 // Zeichnung je Art (weiß = eingedrückt), Blickrichtung oben
@@ -64,11 +65,12 @@ export class Tracks {
     this.mesh = new THREE.InstancedMesh(g, m, this.N); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.renderOrder = 1;
     this.mesh.userData.noTop = this.mesh.userData.noSnow = true; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(this.mesh);
-    this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.up = new THREE.Vector3(0, 1, 0); this.p = new THREE.Vector3(); this.s = new THREE.Vector3();
+    this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.up = new THREE.Vector3(0, 1, 0); this.q2 = new THREE.Quaternion(); this.n = new THREE.Vector3(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3();
   }
+  floor(x, z) { return this.game.physics.terrain?.(x, z) ?? 0; }
   // liegt hier gerade Schnee? (genug gefallen, freier Himmel, kein Wasser)
   snowAt(x, y, z) {
-    if (U.uSnow.value < 0.35 || y > 0.4) return false;
+    if (U.uSnow.value < 0.35 || y - this.floor(x, z) > 0.4) return false;
     if (this.game.world.landscape && !this.game.world.landscape.on) return true;
     const top = this.game.topMap?.at(x, z) ?? 0;
     return top - y < 1.0 && !this.game.physics.waterAt(x, z);
@@ -79,6 +81,7 @@ export class Tracks {
     const top = this.game.topMap?.at(x, z) ?? 0, h = top - y > -0.02 && top - y < 0.3 ? top : y + 0.03;
     const i = this.i; this.i = (i + 1) % this.N; this.used = Math.min(this.N, this.used + 1);
     this.q.setFromAxisAngle(this.up, yaw + Math.PI + (Math.random() - 0.5) * 0.12);
+    if (z > 29 && this.game.physics.terrain) this.q.premultiply(this.q2.setFromUnitVectors(this.up, landN(x, z, this.n)));   // am Hang
     this.mesh.setMatrixAt(i, this.m4.compose(this.p.set(x, h + 0.008 + (i % 7) * 0.0006, z), this.q, this.s.set(w, 1, l)));
     this.info.setXYZ(i, KINDS.indexOf(kind), this.t, depth * (0.88 + Math.random() * 0.2)); this.info.needsUpdate = true;
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.count = this.used; this.count[kind] = (this.count[kind] ?? 0) + 1;

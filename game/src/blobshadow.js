@@ -2,6 +2,8 @@
 // der aber nur noch selten neu berechnet wird. Kinder und Tiere werfen keinen Schattenwurf mehr,
 // sondern bekommen weiche, runde Kontaktschatten am Boden – das kostet fast nichts.
 import * as THREE from 'three';
+import { landN } from './terrain.js';
+const UP = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(), q1 = new THREE.Quaternion();
 
 function blobTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -44,7 +46,8 @@ export class BlobShadows {
       if (e.onGround) b.gy = e.pos.y;
       const k = 1 / (1 + Math.max(0, e.pos.y - b.gy) * 0.9); // in der Luft: kleiner
       b.m.position.set(e.pos.x, b.gy + 0.012, e.pos.z);
-      b.m.rotation.y = e.yaw ?? 0;
+      b.m.quaternion.setFromAxisAngle(UP, e.yaw ?? 0);
+      if (e.pos.z > 29 && g.physics.terrain) b.m.quaternion.premultiply(q1.setFromUnitVectors(UP, landN(e.pos.x, e.pos.z, nrm)));
       b.m.scale.set(b.w * k, 1, b.l * k);
     }
   }

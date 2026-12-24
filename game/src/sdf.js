@@ -744,6 +744,9 @@ ${NOISE_GLSL}`)
   // Jeans: ausgewaschene Faeden
   float den = clamp(1.0 - abs(vPat.z - 2.0), 0.0, 1.0);
   if (den > 0.01) diffuseColor.rgb *= mix(1.0, 0.86 + 0.3*vnoise(vec3(P.x*260.0 + P.y*260.0, P.y*30.0, P.z*260.0 + P.y*260.0)), den);
+  // Wolle: melierte Noppen
+  float wool = clamp(1.0 - abs(vPat.z - 4.0), 0.0, 1.0);
+  if (wool > 0.01) { float wf = 1.0 - smoothstep(0.4, 1.2, fwidth(P.x*170.0) + fwidth(P.y*170.0)); diffuseColor.rgb *= mix(1.0, 0.8 + 0.4*mix(0.5, vnoise(P*170.0), wf) , wool) * (1.0 + (vnoise(P*22.0) - 0.5)*0.12*wool); }
   // gemalte Schattierung in Vertiefungen (leicht warm, wie Farbe in Ritzen)
   float occ = smoothstep(0.0, 1.0, vOcc);
   diffuseColor.rgb *= mix(vec3(1.0), uOccColor, occ*uOccAmt);
@@ -780,6 +783,10 @@ ${NOISE_GLSL}`)
     // weiche Stofffalten
     float cl = clamp(vPat.z, 0.0, 1.0);
     bh += (vnoise(vec3(P.x*38.0, P.y*11.0, P.z*38.0) + vec3(uSeed)) - 0.5) * cl * 0.0035;
+    float woolN = clamp(1.0 - abs(vPat.z - 4.0), 0.0, 1.0), puff = clamp(1.0 - abs(vPat.z - 5.0), 0.0, 1.0);
+    bh += vnoise(P*170.0) * woolN * 0.0011 * (1.0 - smoothstep(0.4, 1.2, fwidth(P.x*170.0) + fwidth(P.y*170.0)));
+    // Steppjacke: kleine Knitter, die von den Nähten ausgehen
+    bh += (vnoise(vec3(P.x*75.0, P.y*26.0, P.z*75.0)) - 0.5) * puff * 0.0026;
     float dph = (P.x + P.z)*170.0 + P.y*170.0;
     bh += (0.5 + 0.5*sin(6.2832*dph)) * den * 0.0008 * (1.0 - smoothstep(0.2, 0.5, fwidth(dph)));
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
@@ -800,11 +807,12 @@ void RE_Direct_Skin(const in IncidentLight directLight, const in vec3 geometryPo
 #undef RE_Direct
 #define RE_Direct RE_Direct_Skin` : '#include <lights_physical_pars_fragment>')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, 0.4, clamp(1.0 - abs(vPat.z - 5.0), 0.0, 1.0));
 roughnessFactor = mix(roughnessFactor, 0.15, uWet);
 roughnessFactor = mix(roughnessFactor, 0.95, uDirt*0.5*(1.0-vPat.y));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += diffuseColor.rgb * uGlow * 0.6 + vec3(1.0,0.85,0.4)*uGlow*0.15;`);
   };
-  mat.customProgramCacheKey = () => 'toy5' + (o.sss ? 's' : '');
+  mat.customProgramCacheKey = () => 'toy6' + (o.sss ? 's' : '');
   return mat;
 }

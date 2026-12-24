@@ -166,19 +166,21 @@ export function treeGeo(kind, seed, q = 1) {
     const hue = 0.27 + (r() - 0.5) * 0.05;
     if (kind === 'bush') for (let i = 0; i < 6; i++) { const a = r() * 6.283; blobLeaves(C, r, V(Math.cos(a) * 0.36, 0.34 + r() * 0.26, Math.sin(a) * 0.36), 0.36 + r() * 0.12, Math.round(34 * Q), 0.19 * sz, V(0, 0.2, 0), hue, 0, 1.0); }
     else for (let i = 0; i < 12; i++) blobLeaves(C, r, V(-2.75 + i * 0.5, 0.55 + (i % 2) * 0.42, (r() - 0.5) * 0.12), 0.46, Math.round(40 * Q), 0.2 * sz, V(-2.75 + i * 0.5, 0.4, 0), hue, 0, 1.4);
-  } else { // Tanne, Höhe 5
-    const H = 5, R = 1.35, n = Math.round(13 * Math.sqrt(q));
-    wood.push(limb([V(0, -0.3, 0), V(0, 1.2, 0), V(0, H * 0.96, 0)], 0.15, 0.02, 6));
+  } else { // Tanne, Höhe 5: dichte Etagen aus liegenden und hängenden Zweigen, dazu eine volle Spitze
+    const H = 5, R = 1.42, n = Math.round(15 * Math.sqrt(q)), hue = 0.325 + (r() - 0.5) * 0.04;
+    wood.push(limb([V(0, -0.3, 0), V(0, 1.2, 0), V(0, H * 0.8, 0)], 0.15, 0.02, 6));
+    const tint = (t, k = 1) => new THREE.Color().setHSL(hue + r() * 0.03, 0.40, (0.135 + 0.10 * t) * k * (0.82 + 0.36 * r()));
     for (let i = 0; i < n; i++) {
-      const t = i / n, y = 0.55 + (H - 0.6) * Math.pow(t, 0.92), rad = R * Math.pow(1 - t, 0.85) * (0.9 + r() * 0.2) + 0.12, m = Math.max(4, Math.round((9 - 4 * t) * Math.sqrt(q)));
+      const t = i / n, y = 0.62 + (H - 1.0) * Math.pow(t, 0.95), rad = R * Math.pow(1 - t, 0.82) * (0.88 + r() * 0.24) + 0.20, m = Math.max(5, Math.round((9 - 3.5 * t) * Math.sqrt(q)));
       for (let j = 0; j < m; j++) {
-        const a = (j + (i % 2) * 0.5 + (r() - 0.5) * 0.35) / m * 6.283, o = V(Math.cos(a), 0, Math.sin(a)), dr = 0.42 + r() * 0.2;
-        const dir = V(o.x, -dr, o.z).normalize().multiplyScalar(rad * 0.56), side = V(-o.z, 0, o.x).multiplyScalar(rad * 0.52 * (0.9 + 0.3 * t));
-        const c = V(0, y, 0).add(dir), N = V(o.x * 0.75, 0.75, o.z * 0.75).normalize();
-        const col = new THREE.Color().setHSL(0.37 + r() * 0.03, 0.36, (0.15 + 0.08 * t) * (0.85 + 0.3 * r()));
-        C.quad(c, dir, side, N, col, 0.503, 0.995);
+        const a = (j + (i % 2) * 0.5 + (r() - 0.5) * 0.4) / m * 6.283, o = V(Math.cos(a), 0, Math.sin(a)), dr = 0.40 + r() * 0.25, L = rad * (0.85 + 0.3 * r());
+        const dir = V(o.x, -dr, o.z).normalize().multiplyScalar(L * 0.54), c = V(0, y, 0).add(dir), N = V(o.x * 0.8, 0.62, o.z * 0.8).normalize();
+        C.quad(c, dir, V(-o.z, 0, o.x).multiplyScalar(L * 0.54), N, tint(t), 0.503, 0.995);
+        // hängend: von der Seite gesehen schließt das die Lücken zwischen den Etagen
+        if (j % 2 === i % 2 || q > 0.45) C.quad(c.clone().add(V(0, -0.06, 0)), dir, V(-o.z * 0.35, 0.94, o.x * 0.35).multiplyScalar(Math.min(0.42, L * 0.40)), V(o.x, 0.35, o.z).normalize(), tint(t, 0.86), 0.503, 0.995);
       }
     }
+    for (let j = 0; j < 3; j++) { const a = j * 1.047, o = V(Math.cos(a), 0, Math.sin(a)); C.quad(V(0, H - 0.42, 0), V(0, 0.62, 0), o.clone().multiplyScalar(0.30), V(-o.z * 0.7, 0.6, o.x * 0.7).normalize(), tint(1), 0.503, 0.995); }
   }
   const out = { leaf: C.geo(), bark: wood.length ? mergeGeometries(wood) : null, deko };
   cache.set(key, out);

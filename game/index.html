@@ -25,7 +25,7 @@
   #mix { position: fixed; inset: 0; width: 100vw; height: 100vh; opacity: 0; pointer-events: none; z-index: 5; }
 
   /* Goldener Schriftzug */
-  .gold { font-family: "Snell Roundhand", "Savoye LET", "Apple Chancery", cursive; font-weight: 900; line-height: 1.12; padding: .06em .12em .1em; margin: 0 -.12em;
+  h1.gold { font-family: "Snell Roundhand", "Savoye LET", "Apple Chancery", cursive; font-weight: 900; line-height: 1.12; padding: .06em .12em .1em; margin: 0 -.12em;
     background: linear-gradient(100deg, #ffe9b0 0%, #ffc94d 22%, #fff6d8 38%, #ffb93a 55%, #ffe7a6 72%, #f59f2c 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 2px 0 rgba(110,52,10,.75)) drop-shadow(0 6px 18px rgba(20,8,40,.55)); animation: glanz 7s ease-in-out infinite; }
   @keyframes glanz { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
@@ -44,25 +44,42 @@
   .logo h1 { font-size: clamp(44px, 6.1vw, 92px); white-space: nowrap; width: max-content; margin-top: 0; margin-bottom: 0; }
   .logo .sub { font-size: clamp(12px, 1.3vw, 19px); margin-top: .5em; }
   .modes { display: flex; flex-direction: column; gap: 13px; }
-  .mode { position: relative; height: clamp(74px, 11.6vh, 108px); border: 0; border-radius: 26px; overflow: hidden; cursor: pointer; font-family: inherit; color: #fff; text-align: left; padding: 0 26px; display: flex; flex-direction: column; justify-content: center;
-    box-shadow: 0 10px 28px rgba(10,8,40,.38), inset 0 0 0 2px rgba(255,255,255,.28); transition: transform .22s cubic-bezier(.2,.9,.3,1.3), box-shadow .22s; background: var(--c2); }
-  .mode::before { content: ''; position: absolute; top: 0; right: 0; height: 100%; aspect-ratio: 2.2; background: linear-gradient(90deg, var(--c2) 0%, var(--c0) 14%, transparent 42%), var(--foto) center / cover; transition: transform .5s; transform-origin: right; }
+  .mode { position: relative; height: clamp(76px, 12.4vh, 124px); border: 0; border-radius: 28px; overflow: hidden; cursor: pointer; font-family: inherit; color: #fff; text-align: left; padding: 0 26px; display: flex; flex-direction: column; justify-content: center; isolation: isolate;
+    box-shadow: 0 12px 30px rgba(10,8,40,.42), inset 0 0 0 2px rgba(255,255,255,.34), inset 0 2px 0 rgba(255,255,255,.35); transition: transform .28s cubic-bezier(.2,.9,.3,1.35), box-shadow .28s; background: var(--c2); }
+  .mode::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--c2) 0%, var(--c2) 22%, var(--c0) 42%, transparent 66%), var(--foto) right center / cover no-repeat; transition: transform .6s cubic-bezier(.2,.8,.2,1); transform-origin: 82% 50%; }
   .mode::after { content: ''; position: absolute; top: 0; bottom: 0; width: 34%; left: -50%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: skewX(-18deg); }
   .mode > * { position: relative; }
-  .mode b { font-size: clamp(21px, 2.1vw, 29px); font-weight: 800; letter-spacing: .01em; text-shadow: 0 2px 8px rgba(0,0,0,.25); }
-  .mode small { font-size: clamp(12px, 1vw, 15px); font-weight: 600; opacity: .92; margin-top: 2px; }
+  .mode b { font-size: clamp(23px, 2.3vw, 33px); font-weight: 800; letter-spacing: .01em; text-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .mode small { font-size: clamp(12px, 1vw, 15px); font-weight: 600; opacity: .94; margin-top: 2px; text-shadow: 0 1px 5px rgba(0,0,0,.3); }
+  /* runder Startknopf, der beim Zeigen hereinrollt */
+  .mode u { position: absolute; right: 18px; top: 50%; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%; background: linear-gradient(180deg, #ffe9a8, #ffbe3d); box-shadow: 0 5px 14px rgba(20,8,40,.45), inset 0 2px 0 rgba(255,255,255,.7); opacity: 0; transform: translateX(26px) rotate(-90deg) scale(.6); transition: transform .32s cubic-bezier(.2,.9,.3,1.35), opacity .2s; }
+  .mode u::before { content: ''; position: absolute; left: 18px; top: 14px; border-left: 15px solid #7a3b05; border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+  .mode:hover u, .mode:focus-visible u { opacity: 1; transform: none; }
   .mode.linda { --c1: #2f7fb8; --c0: rgba(47,127,184,.55); --c2: #2f7fb8; --foto: url(./assets/menu/linda.jpg); }
   .mode.lollo { --c1: #e0508f; --c0: rgba(224,80,143,.55); --c2: #e0508f; --foto: url(./assets/menu/lollo.jpg); }
   .mode.both { --c1: #7a49bd; --c0: rgba(122,73,189,.55); --c2: #7a49bd; --foto: url(./assets/menu/beide.jpg); }
-  .mode:hover { transform: translateX(12px) scale(1.025); box-shadow: 0 16px 38px rgba(10,8,40,.5), inset 0 0 0 3px #ffd76a; }
-  .mode:hover::before { transform: scale(1.06); }
+  .mode:hover, .mode:focus-visible { transform: translateX(14px) scale(1.03); box-shadow: 0 18px 42px rgba(10,8,40,.52), 0 0 34px rgba(255,205,96,.35), inset 0 0 0 3px #ffd76a; }
+  .mode:hover::before, .mode:focus-visible::before { transform: scale(1.09); }
   .mode:hover::after { left: 120%; transition: left .7s; }
   .mode:active { transform: scale(.98); }
   .mode:focus-visible, #menu button:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
   .ztime { margin-top: 12px; font-weight: 700; font-size: 14px; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
-  #mstat { display: flex; gap: 10px; margin-top: 18px; font-size: 15px; }
-  #mstat b { display: inline-flex; gap: 6px; align-items: center; background: rgba(16,18,48,.42); border-radius: 20px; padding: 6px 14px; font-weight: 700; }
-  #mstat svg { width: 17px; height: 17px; }
+  /* Fortschritt: Sterne bis zur nächsten Rosette, goldene Hufeisen */
+  #mstat { display: flex; gap: 10px; margin-top: 18px; font-size: 15px; align-items: stretch; }
+  #mstat > div { display: flex; align-items: center; gap: 10px; background: rgba(16,18,48,.46); border-radius: 20px; padding: 8px 15px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); white-space: nowrap; }
+  #mstat .lvl small { opacity: .85; font-size: .82em; font-weight: 600; }
+  #mstat .dots i { font-style: normal; font-size: 1.12em; margin-right: 2px; color: rgba(255,255,255,.26); } #mstat .dots i.on { color: #ffd15c; text-shadow: 0 0 9px rgba(255,200,80,.85); }
+  #mstat svg { width: 19px; height: 19px; }
+  /* wechselnder Tipp oben rechts */
+  #mtip { position: absolute; right: max(2.5vw, env(safe-area-inset-right)); top: max(26px, env(safe-area-inset-top)); max-width: min(360px, 32vw); padding: 11px 17px; border-radius: 20px 20px 4px 20px; background: rgba(255,250,240,.92); color: #4a2f52; font-size: 14.5px; font-weight: 600; line-height: 1.42; box-shadow: 0 8px 24px rgba(10,8,40,.28); opacity: 0; transform: translateY(-10px); transition: opacity .45s, transform .45s; pointer-events: none; }
+  #mtip.show { opacity: 1; transform: none; }
+  /* schwebende Blütenblätter */
+  .petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .petals i { position: absolute; top: -5%; width: calc(15px * var(--s)); height: calc(11px * var(--s)); border-radius: 90% 10% 90% 10%; background: linear-gradient(135deg, #fff, #ffb3d4 60%, #ff86b8); opacity: .85; animation: blatt var(--d) linear infinite; will-change: transform; }
+  .petals i:nth-child(3n) { background: linear-gradient(135deg, #fffdf2, #ffe08a); }
+  @keyframes blatt { 0% { transform: translate(0, 0) rotate(0) rotateY(0); } 25% { transform: translate(5vw, 27vh) rotate(110deg) rotateY(160deg); } 50% { transform: translate(1vw, 55vh) rotate(200deg) rotateY(330deg); } 75% { transform: translate(8vw, 84vh) rotate(320deg) rotateY(500deg); } 100% { transform: translate(5vw, 114vh) rotate(420deg) rotateY(700deg); } }
+  #menu.ingame .petals, #menu.ingame #mtip { display: none; }
+  @media (prefers-reduced-motion: reduce) { .petals { display: none; } }
   #menu:not(.ingame) .resume { display: none; }
   .resume { height: 60px; margin-bottom: 16px; border: 0; border-radius: 30px; cursor: pointer; font: 800 22px "Avenir Next", sans-serif; color: #5a2c05; background: linear-gradient(180deg, #ffe9a8, #ffbe3d); box-shadow: 0 8px 24px rgba(10,8,40,.4), inset 0 2px 0 rgba(255,255,255,.7); transition: transform .2s; }
   .resume:hover { transform: scale(1.03); }
@@ -93,41 +110,46 @@
 
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
   body:not(.playing) #hud { display: none; }
-  #topbar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
-  .chip { background: rgba(255,250,244,0.92); border-radius: 20px; padding: 6px 14px; font-size: 16px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(60,20,70,0.18); }
+  /* einzeln: Sterne und Aufgaben rechts oben, damit die Mitte frei bleibt · zu zweit: Sterne in der Mitte */
+  #topbar { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; }
+  #hud.split #topbar { right: auto; left: 50%; transform: translateX(-50%); }
+  /* Milchglas für alle Infoboxen im Spiel: Die Welt scheint durch, die Schrift bleibt gut lesbar */
+  #hud { --glas: rgba(255,250,244,0.5); --matt: blur(12px) saturate(1.5); --glasrand: 0 4px 16px rgba(40,20,60,0.16), inset 0 0 0 1px rgba(255,255,255,0.5); text-shadow: 0 0 6px rgba(255,255,255,0.55); }
+  #hud kbd { background: rgba(255,255,255,0.8); text-shadow: none; }
+  .chip { background: var(--glas); -webkit-backdrop-filter: var(--matt); backdrop-filter: var(--matt); box-shadow: var(--glasrand); border-radius: 20px; padding: 6px 14px; font-size: 16px; display: flex; align-items: center; gap: 6px; }
   .chip b { font-size: 18px; color: var(--purple); }
-  #tasks { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(255,250,244,0.9); border-radius: 18px; padding: 8px 14px 10px; min-width: 330px; box-shadow: 0 4px 14px rgba(60,20,70,0.18); font-size: 14.5px; }
-  #hud.split #tasks { top: auto; bottom: 14px; }
-  .thead { font-weight: 700; color: var(--pink); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; text-align: center; }
+  #tasks { position: absolute; top: 58px; right: 14px; background: var(--glas); -webkit-backdrop-filter: var(--matt); backdrop-filter: var(--matt); box-shadow: var(--glasrand); border-radius: 18px; padding: 8px 14px 10px; width: 300px; font-size: 14.5px; }
+  #hud.split #tasks { top: auto; bottom: 14px; right: auto; left: 50%; transform: translateX(-50%); width: 330px; }
+  .thead { font-weight: 800; color: #b8306b; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; text-align: center; }
   .task { display: flex; gap: 8px; align-items: center; padding: 3px 0; transition: all 0.3s; }
   .task .ticon { font-size: 18px; width: 24px; text-align: center; }
   .task .ttext { flex: 1; }
   .task .tprog { font-weight: 700; color: var(--purple); }
   .task.done { color: #2f9a4a; text-decoration: line-through; transform: scale(1.04); }
   #toasts { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; }
-  .toast { background: rgba(255,255,255,0.95); padding: 10px 20px; border-radius: 18px; font-size: 18px; font-weight: 600; box-shadow: 0 8px 26px rgba(60,20,70,0.25); animation: pop 0.35s cubic-bezier(.2,1.6,.4,1); transition: opacity 0.5s, transform 0.5s; }
+  .toast { --glas: rgba(255,252,248,0.66); background: var(--glas); -webkit-backdrop-filter: var(--matt); backdrop-filter: var(--matt); box-shadow: var(--glasrand); padding: 10px 20px; border-radius: 18px; font-size: 18px; font-weight: 600; animation: pop 0.35s cubic-bezier(.2,1.6,.4,1); transition: opacity 0.5s, transform 0.5s; }
   .toast.good { border: 3px solid #7ed08a; }
-  .toast.gold { border: 3px solid #ffc83a; background: #fffaf0; }
+  .toast.gold { border: 3px solid #ffc83a; --glas: rgba(255,244,214,0.72); }
   .toast.big { font-size: 22px; border: 3px solid var(--pink); }
   .toast.out { opacity: 0; transform: translateY(-20px); }
   @keyframes pop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  #course { position: absolute; top: 12px; right: 14px; background: rgba(255,250,244,0.92); border-radius: 16px; padding: 8px 14px; font-size: 16px; box-shadow: 0 4px 14px rgba(60,20,70,0.18); }
-  .ppanel { position: absolute; top: 12px; background: rgba(255,250,244,0.9); border-radius: 18px; padding: 8px 14px; min-width: 200px; max-width: 360px; box-shadow: 0 4px 14px rgba(60,20,70,0.18); }
+  #course { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: var(--glas); -webkit-backdrop-filter: var(--matt); backdrop-filter: var(--matt); box-shadow: var(--glasrand); border-radius: 16px; padding: 8px 14px; font-size: 16px; }
+  .ppanel { position: absolute; top: 12px; background: var(--glas); -webkit-backdrop-filter: var(--matt); backdrop-filter: var(--matt); box-shadow: var(--glasrand); border-radius: 18px; padding: 8px 14px; min-width: 200px; max-width: 360px; }
   .ppanel .pname { font-weight: 800; font-size: 18px; }
-  .ppanel.linda .pname { color: #5a6f99; }
-  .ppanel.lollo .pname { color: var(--pink); }
+  .ppanel.linda .pname { color: #1f5f93; }
+  .ppanel.lollo .pname { color: #b8306b; }
   .pitem { font-size: 15px; margin-top: 2px; }
   .pprompt { margin-top: 6px; font-size: 15px; line-height: 1.7; }
-  .pkeys { margin-top: 6px; font-size: 11px; color: #8a7a94; max-width: 330px; }
+  .pkeys { margin-top: 6px; font-size: 11.5px; font-weight: 600; color: #43364d; max-width: 330px; }
   #hud.split .chip { font-size: 14px; }
-  #hint { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(255,250,244,0.92); padding: 8px 16px; border-radius: 14px; font-size: 14px; transition: opacity 1s; }
-  #hud.split #hint { bottom: auto; top: 64px; }
+  #hint { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--glas); -webkit-backdrop-filter: var(--matt); backdrop-filter: var(--matt); box-shadow: var(--glasrand); padding: 8px 16px; border-radius: 14px; font-size: 14px; transition: opacity 1s; }
+  #hud.split #hint { bottom: auto; top: 64px; width: max-content; max-width: max(230px, calc(100vw - 770px)); text-align: center; }
   #hud.nokeys .pkeys { display: none; }
   #split-line { position: fixed; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: linear-gradient(#fff, #f3d6e6); z-index: 9; display: none; box-shadow: 0 0 10px rgba(0,0,0,0.25); }
   body.playing #hud.split ~ #split-line { display: block; }
   #fps { position: fixed; bottom: 6px; right: 8px; z-index: 40; font: 12px Menlo, monospace; background: rgba(0,0,0,0.5); color: #fff; padding: 2px 6px; border-radius: 6px; display: none; }
   /* Rennen */
-  #race { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); background: rgba(40,16,50,0.82); color: #fff; padding: 8px 18px; border-radius: 14px; font-size: 15px; text-align: center; line-height: 1.5; }
+  #race { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); background: rgba(40,16,50,0.52); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); text-shadow: 0 1px 5px rgba(20,8,40,0.7); color: #fff; padding: 8px 18px; border-radius: 14px; font-size: 15px; text-align: center; line-height: 1.5; }
   #bigmsg { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 72px; font-weight: 800; color: #fff; opacity: 0; pointer-events: none;
     text-shadow: 0 6px 0 #c2386e, 0 10px 30px rgba(60,10,50,.5); letter-spacing: .02em; }
   #bigmsg small { display: block; font-size: 30px; font-weight: 700; margin-top: 6px; text-shadow: 0 3px 0 #c2386e, 0 6px 16px rgba(60,10,50,.5); }
@@ -156,7 +178,7 @@
   body.cinema #hud, body.cinema #split-line { opacity: 0; }
 
   /* ---------- Spielzeit für Eltern (src/timer.js) ---------- */
-  #ptime.warn { background: #ffe3ee; color: #b0304a; animation: zpulse 0.9s ease-in-out infinite alternate; }
+  #ptime.warn { --glas: rgba(255,214,228,0.78); color: #b0304a; animation: zpulse 0.9s ease-in-out infinite alternate; }
   #ptime.warn b { color: #b0304a; }
   @keyframes zpulse { from { transform: scale(1); } to { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(232,87,143,0.28); } }
   .ztime { margin: -4px 0 14px; font-size: 15px; font-weight: 700; color: var(--purple); }
@@ -236,6 +258,7 @@
   .tbi { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(70,30,90,0.75); color: #fff; font: normal 16px/1 system-ui; vertical-align: middle; }
   .tbi svg { width: 50%; fill: #fff; } .tbi.hot { background: #ffc83a; }
   /* HUD kompakt: links Pause + Name, rechts Sterne + Aufgaben, Mitte frei fuer Meldungen */
+  #hud.split #course { top: 60px; }
   .touch #topbar { top: 8px; left: auto; right: calc(10px + var(--ir)); transform: none; gap: 6px; }
   .touch .chip { font-size: 13px; padding: 4px 10px; } .touch .chip b { font-size: 14px; } .touch .chip svg { width: 16px; height: 16px; }
   .touch #tasks { top: 44px; left: auto; right: calc(10px + var(--ir)); transform: none; min-width: 0; width: 226px; padding: 5px 10px 6px; font-size: 12px; pointer-events: auto; }
@@ -256,6 +279,7 @@
   .touch.duo .ppanel { max-width: 190px; }
   .touch.duo .ppanel:nth-child(2) { left: auto !important; right: calc(10px + var(--ir)) !important; }
   .touch #hud.split #hint { top: 78px; bottom: auto; max-width: 44vw; font-size: 12px; }
+  .touch #hud.split #toasts { top: max(42%, 156px); }   /* unter dem Bedienhinweis */
   .touch.duo #course { top: 84px; }
   .touch.duo #race { max-width: 30vw; }
   .touch.duo .b-act { right: calc(112px + var(--zr)); } .touch.duo .stick.rest { left: calc(80px + var(--zl)); }
@@ -271,7 +295,7 @@
     .card { padding: 14px 22px 12px; border-radius: 22px; max-height: 96vh; overflow: auto; }
     .mpanel { bottom: 50px; width: min(330px, 42vw); } .logo { margin-bottom: 8px; } .logo h1 { font-size: 46px; } .logo .sub { font-size: 10.5px; margin-top: 0; }
     .modes { gap: 7px; } .mode { height: 57px; border-radius: 18px; padding: 0 18px; } .mode b { font-size: 18px; } .mode small { font-size: 11px; margin: 0; }
-    #mstat { margin-top: 8px; font-size: 12px; gap: 6px; } #mstat b { padding: 3px 10px; } .resume { height: 42px; font-size: 17px; margin-bottom: 8px; } .ztime { margin-top: 5px; font-size: 12px; }
+    #mstat { margin-top: 7px; font-size: 11.5px; gap: 6px; } #mstat > div { padding: 3px 10px; gap: 7px; } #mstat .lvl small { display: none; } #mstat svg { width: 14px; height: 14px; } #mtip { font-size: 11.5px; padding: 7px 12px; max-width: 34vw; top: 12px; } .mode u { width: 34px; height: 34px; margin-top: -17px; } .mode u::before { left: 13px; top: 9px; border-left-width: 12px; border-top-width: 8px; border-bottom-width: 8px; } .resume { height: 42px; font-size: 17px; margin-bottom: 8px; } .ztime { margin-top: 5px; font-size: 12px; }
     #menu.ingame .logo { display: none; }
     .mbar { gap: 6px; bottom: max(10px, calc(env(safe-area-inset-bottom) - 8px)); flex-wrap: nowrap; } .mbar > button { padding: 8px 10px; font-size: 11.5px; white-space: nowrap; } .seg button { padding: 5px 8px; font-size: 11.5px; } .seg button i { font-size: 14px; } .mmore { bottom: 52px; padding: 12px; }
     .tip { margin-top: 8px; font-size: 12px; }
@@ -289,16 +313,18 @@
 <div id="loading"><div class="ltxt">Die Pferde werden gesattelt …</div><div class="lbar"><i></i></div></div>
 
 <div id="menu" class="hidden">
+  <div class="petals" aria-hidden="true"><i style="left:4%;--s:0.60;--d:13.0s;animation-delay:-0.0s"></i><i style="left:11%;--s:1.09;--d:18.3s;animation-delay:-2.3s"></i><i style="left:18%;--s:0.79;--d:14.6s;animation-delay:-4.6s"></i><i style="left:25%;--s:1.28;--d:19.9s;animation-delay:-6.9s"></i><i style="left:32%;--s:0.97;--d:16.2s;animation-delay:-9.2s"></i><i style="left:39%;--s:0.67;--d:21.5s;animation-delay:-11.5s"></i><i style="left:46%;--s:1.16;--d:17.8s;animation-delay:-13.8s"></i><i style="left:53%;--s:0.85;--d:14.1s;animation-delay:-16.1s"></i><i style="left:60%;--s:1.35;--d:19.4s;animation-delay:-18.4s"></i><i style="left:67%;--s:1.04;--d:15.7s;animation-delay:-20.7s"></i><i style="left:75%;--s:0.73;--d:21.0s;animation-delay:-23.0s"></i><i style="left:82%;--s:1.23;--d:17.3s;animation-delay:-25.3s"></i><i style="left:89%;--s:0.92;--d:13.6s;animation-delay:-27.6s"></i></div>
   <div class="mpanel">
     <div class="logo"><h1 class="gold">Linda &amp; Lollo</h1><div class="sub">Der Reiterhof</div></div>
     <button id="resumeBtn" class="resume">▶&ensp;Weiterspielen</button>
     <div class="modes">
-      <button class="mode linda" data-mode="linda"><b>Linda</b><small>alleine losreiten</small></button>
-      <button class="mode lollo" data-mode="lollo"><b>Lollo</b><small>alleine losreiten</small></button>
-      <button class="mode both" data-mode="both"><b>Zu zweit</b><small>geteilter Bildschirm</small></button>
+      <button class="mode linda" data-mode="linda"><b>Linda</b><small>alleine losreiten</small><u></u></button>
+      <button class="mode lollo" data-mode="lollo"><b>Lollo</b><small>alleine losreiten</small><u></u></button>
+      <button class="mode both" data-mode="both"><b>Zu zweit</b><small>geteilter Bildschirm</small><u></u></button>
     </div>
     <div id="mstat"></div>
   </div>
+  <div id="mtip"></div>
   <div class="mbar">
     <div class="seg" data-for="tsel"></div><div class="seg" data-for="wsel"></div><div class="seg" data-for="osel"></div>
     <select id="osel"><option value="draussen" data-icon="⛰️">Draußen</option><option value="zimmer" data-icon="🧸">Kinderzimmer</option></select>
@@ -335,17 +361,20 @@
         <h3>🐴 Reiten</h3>
         Mit leeren Händen neben ein Pferd stellen und Aktion drücken.<br>
         Vorwärts halten: Schritt → Trab → Galopp. Springen: über Zäune und Hindernisse!<br>
+        Der Sattel kommt beim Aufsteigen von selbst und verschwindet beim Absteigen.<br>
         Reitet den Parcours von 1 bis 6 auf dem Reitplatz für eine Bestzeit.<br>
         Jedes goldene Hufeisen macht den Galopp schneller!
       </div>
       <div>
         <h3>🪢 Führen &amp; Decken</h3>
         Führstrick nehmen (Haken am Waschplatz oder am Wiesentor), zum Pferd gehen, Aktion: Das Pferd läuft mit. <kbd>Q</kbd> lässt los.<br>
+        Abgestellte Pferde spazieren bald davon. In der Box bleiben sie nur, wenn die Tür zu ist!<br>
         Decken gibt es in der Sattelkammer und am Unterstand auf der Wiese. Bei Regen und Schnee frieren Pferde ohne Decke 🥶. <kbd>Q</kbd> neben dem Pferd nimmt die Decke wieder ab.
       </div>
       <div>
-        <h3>🦄 Wiese, Feld &amp; Spielplatz</h3>
-        Rechts durch die Hecke: Auf der Wiese wohnt das Einhorn Funkel, auf dem Feld könnt ihr galoppieren und über Strohballen springen.<br>
+        <h3>🌄 Wiesen, Feld &amp; Spielplatz</h3>
+        Vorne durch das große Holztor: die Weite Wiese zum freien Galoppieren!<br>
+        Rechts durch die Hecke: Auf der Blumenwiese wohnt das Einhorn Funkel, auf dem Feld könnt ihr galoppieren und über Strohballen springen.<br>
         Spielplatz: Schaukel (vorwärts = Schwung holen), Rutsche (Leiter hoch), Trampolin, Wippe und Sandkasten.
       </div>
       <div>

@@ -145,12 +145,12 @@ export class Snow {
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of ms) if (!m.userData?.uniforms) addSnowToMaterial(m, o.userData.leaf || m.alphaTest === 0.38 ? 0.6 : 0);
     });
-    if (game.grass?.mesh) addSnowToMaterial(game.grass.mesh.material, 0.55);
+    if (game.grass?.mat) addSnowToMaterial(game.grass.mat, 0.55);
     // Schneeflocken
     const N = 7000;
     const pos = new Float32Array(N * 3), seed = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      pos[i * 3] = -34 + Math.random() * 122; pos[i * 3 + 1] = Math.random() * 30; pos[i * 3 + 2] = -20 + Math.random() * 46;
+      pos[i * 3] = Math.random() * 60; pos[i * 3 + 1] = Math.random() * 30; pos[i * 3 + 2] = Math.random() * 60;
       seed[i] = Math.random();
     }
     const g = new THREE.BufferGeometry();
@@ -163,6 +163,7 @@ export class Snow {
 void main(){ vec3 p = position;
   float sp = 0.7 + aSeed * 0.9;
   p.y = mod(p.y - uT * sp, 30.0);
+  p.xz = cameraPosition.xz + mod(p.xz - cameraPosition.xz + 30.0, 60.0) - 30.0;   // die Flocken wandern mit der Kamera mit
   p.x += sin(uT * 0.6 + aSeed * 40.0) * 0.6 + sin(uT * 1.7 + aSeed * 13.0) * 0.15;
   p.z += cos(uT * 0.5 + aSeed * 30.0) * 0.6;
   vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
@@ -177,9 +178,9 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = dot(q, q); if (r > 0.25) di
     this.flakes.layers.set(1);
     scene.add(this.flakes);
     // Schneemänner
-    this.snowmen = [snowmanAt(-8.5, 2.5, 1.05, true), snowmanAt(-2.8, -6.2, 0.8, false), snowmanAt(-22, 16.5, 1.2, false), snowmanAt(8, 14.2, 0.95, true), snowmanAt(49.2, -11.4, 1.15, true), snowmanAt(60.5, 16.5, 0.9, false), snowmanAt(76, 6, 1.0, true)];
+    this.snowmen = [snowmanAt(-8.5, 2.5, 1.05, true), snowmanAt(-2.8, -6.2, 0.8, false), snowmanAt(-22, 16.5, 1.2, false), snowmanAt(8, 14.2, 0.95, true), snowmanAt(49.2, -11.4, 1.15, true), snowmanAt(60.5, 16.5, 0.9, false), snowmanAt(76, 6, 1.0, true), snowmanAt(18.2, 34, 1.25, true), snowmanAt(33.5, 36, 0.9, false)];
     for (const s of this.snowmen) { s.visible = false; scene.add(s); }
-    for (const s of this.snowmen) { const sx = s.position.x, sz = s.position.z; game.physics.box(sx, sz, 0.35 * s.scale.x, 0.35 * s.scale.x, 0, 1.4 * s.scale.x); }
+    this.cols = []; for (const s of this.snowmen) { const sx = s.position.x, sz = s.position.z; this.cols.push(game.physics.box(sx, sz, 0.35 * s.scale.x, 0.35 * s.scale.x, 0, 1.4 * s.scale.x)); }
     this.apply();
   }
   set(on) { this.on = on; }
@@ -188,6 +189,7 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = dot(q, q); if (r > 0.25) di
     U.uSnow.value = THREE.MathUtils.smoothstep(k, 0, 1) * 0.92;
     this.flakeU.uA.value = Math.min(1, k * 1.5);
     this.flakes.visible = k > 0.01;
+    for (const c of this.cols) c.enabled = k > 0.3;   // ohne Schnee steht dort auch nichts Unsichtbares im Weg
     for (const s of this.snowmen) {
       s.visible = k > 0.3;
       const sc = s.userData.base ?? (s.userData.base = s.scale.x);

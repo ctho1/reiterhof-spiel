@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>App-Symbol</title>
+<style>body{margin:0;overflow:hidden;background:#222}</style>
+<script type="importmap">{"imports":{"three":"../lib/three/build/three.module.js","three/addons/":"../lib/three/addons/"}}</script>
+</head><body>
+<canvas id="bild" width="1024" height="1024" style="width:1024px;height:1024px;display:block"></canvas>
+<script type="module">
+// Zeichnet das App-Symbol (1024 × 1024): Einhorn Funkel vor einem goldenen Hufeisen. Umwandeln: tools/icon.py
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildCreature } from '../src/creatures.js';
+import { COATS, HORSE } from '../src/coats.js';
+import { makeHorn } from '../src/tack.js';
+window.__errs = [];
+addEventListener('error', (e) => window.__errs.push(e.message));
+addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));
+const N = 1024, SS = 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(N * SS, N * SS); r.setClearColor(0, 0);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+const pm = new THREE.PMREMGenerator(r), env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+const cam = new THREE.PerspectiveCamera(20, 1, 0.05, 50);
+
+// ---------- Pferd ----------
+const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = 0.38;
+scene.add(new THREE.HemisphereLight(0xe9dcff, 0xc06a90, 0.75));
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.008; scene.add(sun, sun.target);
+const rim = new THREE.DirectionalLight(0xff8a5c, 3.2), rim2 = new THREE.DirectionalLight(0x9a6bff, 2.4); scene.add(rim, rim.target, rim2, rim2.target);
+// kräftigere Mähnenfarben als im Spiel, damit das Symbol auch klein wirkt
+const [coat0, mat] = COATS.Funkel, coat = { ...coat0, maneRainbow: [0xff3f96, 0xff7a2e, 0xffd21f, 0x35cf62, 0x2f9dff, 0x9a4dff] };
+const c = buildCreature('horse', HORSE, coat, { ...mat });
+scene.add(c.group);
+const h = { ...c, build: HORSE, root: c.group, scale: 1, game: { scene } };
+h.horn = makeHorn(h); if (h.horn.glow) h.horn.glow.visible = false;
+h.horn.group.traverse((m) => { if (m.isMesh) { m.scale.set(1.45, 1.06, 1.45); m.material.color.set(0xffc24a); m.material.emissiveIntensity = 0.55; } });
+
+// ---------- Hufeisen (eigene Szene dahinter) ----------
+const back = new THREE.Scene(); back.environment = env; back.environmentIntensity = 0.55;
+const key = new THREE.DirectionalLight(0xffe2a0, 1.5); key.position.set(-3, 3, 2.5); back.add(key, new THREE.HemisphereLight(0xffd890, 0xa03a20, 0.6));
+{
+  const s = new THREE.Shape(), R = 1, a0 = -0.98, a1 = Math.PI + 0.98, n = 90, o = [], i = [];
+  for (let k = 0; k <= n; k++) {
+    const a = a0 + (a1 - a0) * k / n, e = Math.abs(k / n - 0.5) * 2, w = 0.235 - 0.075 * e * e;   // zu den Enden schmaler
+    o.push([Math.cos(a) * R * 0.94, Math.sin(a) * R * 1.02]); i.push([Math.cos(a) * (R - w) * 0.94, Math.sin(a) * (R - w) * 1.02]);
+  }
+  o.forEach((p, k) => (k ? s.lineTo(...p) : s.moveTo(...p))); i.reverse().forEach((p) => s.lineTo(...p)); s.closePath();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffa312, metalness: 0.7, roughness: 0.34, emissive: 0x8a3c00, emissiveIntensity: 0.35 });
+  const shoe = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 8, curveSegments: 4 }), gold);
+  back.add(shoe);
+  const hole = new THREE.MeshStandardMaterial({ color: 0x6b2a12, roughness: 0.9 });
+  for (const a of [-0.55, -0.15, 0.27, 0.7, Math.PI - 0.7, Math.PI - 0.27, Math.PI + 0.15, Math.PI + 0.55]) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.034, 24), hole); m.position.set(Math.cos(a) * 0.885 * 0.94, Math.sin(a) * 0.885 * 1.02, 0.1415); back.add(m);
+  }
+}
+const cam2 = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
+
+const g = document.getElementById('bild').getContext('2d'); g.imageSmoothingQuality = 'high';
+function star(x, y, s, a = 1) {
+  g.save(); g.translate(x, y); g.globalAlpha = a; g.globalCompositeOperation = 'lighter';
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, s * 0.8); gr.addColorStop(0, 'rgba(255,240,190,.75)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(-s, -s, 2 * s, 2 * s);
+  g.fillStyle = '#fffdf0'; g.beginPath();
+  for (let k = 0; k < 8; k++) { const q = k * Math.PI / 4, l = k % 2 ? s * 0.13 : s; g[k ? 'lineTo' : 'moveTo'](Math.cos(q) * l, Math.sin(q) * l); }
+  g.fill(); g.restore();
+}
+// o: Kamera (cx,cy,cz), Ziel (tx,ty,tz), fov, Kopfhaltung (n = Hals drehen, k = Kopf drehen, d = senken), Hufeisen (hx,hy,hz)
+window.zeichne = (o) => {
+  c.bones.neck.rotation.set(o.d ?? 0, (o.n ?? 0) * 0.5, 0); c.bones.neck2.rotation.set(0, (o.n ?? 0) * 0.5, 0); c.bones.head.rotation.set(o.hd ?? 0, o.k ?? 0, 0);
+  const t = V(o.tx, o.ty, o.tz), p = V(o.cx, o.cy, o.cz), f = t.clone().sub(p).normalize(), rt = f.clone().cross(V(0, 1, 0)).normalize();
+  cam.position.copy(p); cam.lookAt(t); cam.fov = o.fov; cam.updateProjectionMatrix();
+  const L = (l, x, y, z) => { l.position.copy(t).addScaledVector(rt, x).add(V(0, y, 0)).addScaledVector(f, -z); l.target.position.copy(t); };
+  L(sun, 1.6, 2.4, 3.2); L(rim, -3, 1.2, -2.2); L(rim2, 3, 1.6, -2.4);
+  // Himmel
+  let gr = g.createLinearGradient(0, 0, 0, N);
+  for (const [k, col] of [[0, '#2b1a6b'], [0.3, '#6a2fa8'], [0.58, '#e0508f'], [0.82, '#ff9a5a'], [1, '#ffd06a']]) gr.addColorStop(k, col);
+  g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, N, N);
+  gr = g.createRadialGradient(512, 560, 0, 512, 560, 560); gr.addColorStop(0, 'rgba(255,236,190,.75)'); gr.addColorStop(0.45, 'rgba(255,190,150,.28)'); gr.addColorStop(1, 'rgba(255,170,140,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, N, N);
+  // Hufeisen
+  cam2.position.set(0.5, -0.1, o.hz ?? 5.6); cam2.lookAt(0, 0, 0); r.render(back, cam2);
+  g.save(); g.shadowColor = 'rgba(70,10,60,.55)'; g.shadowBlur = 46; g.shadowOffsetY = 16; g.drawImage(r.domElement, o.hx ?? 0, o.hy ?? 0, N, N); g.restore();
+  // Pferd
+  r.render(scene, cam);
+  g.save(); g.shadowColor = 'rgba(60,10,70,.6)'; g.shadowBlur = 40; g.shadowOffsetX = -4; g.shadowOffsetY = 12; g.drawImage(r.domElement, 0, 0, N, N); g.restore();
+  // Hornspitze und Funken
+  if (h.horn?.tip) { c.group.updateMatrixWorld(true); const q = h.horn.tip.clone(); h.horn.group.localToWorld(q).project(cam); star((q.x + 1) * N / 2, (1 - q.y) * N / 2, 74); window.spitze = [(q.x + 1) * N / 2, (1 - q.y) * N / 2]; }
+  for (const s of o.st ?? [[150, 170, 34], [880, 150, 26], [905, 640, 30], [96, 520, 20]]) star(...s);
+  return JSON.stringify({ errs: window.__errs, poll: h.meta.poll, muz: h.meta.muz, spitze: window.spitze });
+};
+window.fertig = () => zeichne({ cx: 3.7, cy: 2.0, cz: 3.5, tx: 0.02, ty: 1.865, tz: 0.855, fov: 13.3, d: -0.06, k: 0.1, hx: 4, hy: -2, hz: 5.5, st: [[118, 176, 40], [908, 176, 32], [884, 452, 24], [78, 560, 22]] });
+if (new URLSearchParams(location.search).has('fertig')) fertig();
+window.__ready = true;
+</script></body></html>

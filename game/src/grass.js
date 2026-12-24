@@ -1,4 +1,4 @@
-// Instanzierte Grasbüschel auf der Spielmatte, mit Windbewegung.
+// Grasbüschel fürs Kinderzimmer (Spielmatte, Wiese) und Stoppeln auf dem Galoppierfeld. Draußen: weidegras.js.
 // Halme sind gebogen (3 Segmente), verjüngen sich und übernehmen die Farbe des Teppichs darunter.
 import * as THREE from 'three';
 import { LOD } from './detail.js';
@@ -72,7 +72,7 @@ export function addGrass(scene, world) {
   const geo = tuftGeometry();
   const M = world.mat;
   // Spielmatte + weitere Flächen (Wiese, Stoppelfeld) aus world.grassAreas
-  const areas = [{ x0: M.x0, x1: M.x1, z0: M.z0, z1: M.z1, isGrass: M.isGrass, colorAt: M.colorAt, density: 1, height: 1, y: 0.02, cull: false }, ...(world.grassAreas || [])];
+  const areas = [{ x0: M.x0, x1: M.x1, z0: M.z0, z1: M.z1, isGrass: M.isGrass, colorAt: M.colorAt, density: 1, height: 1, y: 0.02, cull: false, indoor: true }, ...(world.grassAreas || [])];
   const meshes = [];
   const plant = (A, parent = scene) => {
     const pts = [];
@@ -113,23 +113,12 @@ export function addGrass(scene, world) {
     parent.add(mesh); meshes.push(mesh);
     return mesh;
   };
-  for (const A of areas) plant(A);
-  const mesh = meshes[0];
-  // Hofrasen rund um die Spielmatte: in Kacheln, die nur in der Nähe der Kinder gezeichnet werden
-  const tiles = [];
-  const addYard = (land, top, area) => {
-    const T = 10;
-    for (let x = area.x0; x < area.x1; x += T) for (let z = area.z0; z < area.z1; z += T) {
-      const A = { x0: x - 0.3, x1: Math.min(area.x1, x + T) + 0.3, z0: z - 0.3, z1: Math.min(area.z1, z + T) + 0.3, y: 0, density: 0.42, height: 1.1, colorAt: (a, b) => land.colorAt(a, b),
-        isGrass: (a, b) => { for (const [i, j] of [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12]]) if (top.raw(a + i, b + j) > 0.004) return false; return true; } };
-      const m = plant(A, land.group);
-      if (!m.count) { land.group.remove(m); meshes.pop(); continue; }
-      tiles.push({ m, x: x + T / 2, z: z + T / 2 });
-    }
+  for (const A of areas) if (!A.indoor) plant(A);
+  // Gras auf den Teppichen im Kinderzimmer erst pflanzen, wenn man wirklich dort ist (spart Ladezeit)
+  let inside = null;
+  const indoor = (on) => {
+    if (on && !inside) inside = areas.filter((A) => A.indoor).map((A) => plant(A));
+    for (const m of inside ?? []) m.visible = on;
   };
-  const update = (t, ps) => {
-    uniforms.uTime.value = t;
-    if (tiles.length) for (const k of tiles) k.m.visible = !ps.length || ps.some((p) => Math.hypot(p.x - k.x, p.z - k.z) < (LOD.mobile ? 20 : 38));
-  };
-  return { mesh, meshes, addYard, tiles, update };
+  return { mat, meshes, indoor, update: (t) => { uniforms.uTime.value = t; } };
 }

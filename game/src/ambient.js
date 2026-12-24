@@ -1,5 +1,6 @@
 // Lebendige Kleinigkeiten: Schmetterlinge über der Wiese, Staubwolken unter galoppierenden Hufen
 import * as THREE from 'three';
+import { grassAt } from './terrain.js';
 
 function wingTex(c1, c2) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -82,13 +83,13 @@ export class Ambient {
     // Hufstaub
     for (const h of this.game.horses) {
       const sp = Math.abs(h.speed ?? 0);
-      if (sp < 3.2 || h.pos.y > 0.4 || this.game.tracks?.snowAt(h.pos.x, h.pos.y, h.pos.z)) continue;
+      if (sp < 3.2 || h.pos.y - (this.game.physics.terrain?.(h.pos.x, h.pos.z) ?? 0) > 0.4 || this.game.tracks?.snowAt(h.pos.x, h.pos.y, h.pos.z)) continue;
       let k = (this.dustT.get(h) ?? 0) + dt * sp;
-      if (k > 1.6) {
+      if (k > 1.6 + 5 * grassAt(h.pos.x, h.pos.z)) {   // im Gras staubt es kaum
         k = 0;
         const f = h.fwd ? h.fwd(tmp) : tmp.set(0, 0, 1);
         const back = (h.len ?? 1.5) * 0.35;
-        this.game.fx.dust(new THREE.Vector3(h.pos.x - f.x * back + (Math.random() - 0.5) * 0.5, 0.12, h.pos.z - f.z * back + (Math.random() - 0.5) * 0.5), sp > 6 ? 2 : 1);
+        this.game.fx.dust(new THREE.Vector3(h.pos.x - f.x * back + (Math.random() - 0.5) * 0.5, h.pos.y + 0.12, h.pos.z - f.z * back + (Math.random() - 0.5) * 0.5), sp > 6 ? 2 : 1);
       }
       this.dustT.set(h, k);
     }

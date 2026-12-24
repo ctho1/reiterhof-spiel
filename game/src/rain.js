@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { U } from './snow.js';
 import { LOD } from './detail.js';
+import { terrU, TERR_GLSL } from './terrain.js';
 
 const B = 12; // halbe Kantenlänge des Regenwürfels um die Kamera
 
@@ -55,11 +56,11 @@ function ripplesMesh(n) {
   g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 2));
   g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 1));
   g.instanceCount = n;
-  const u = { uT: { value: 0 }, uA: { value: 0 } };
+  const u = { ...terrU, uT: { value: 0 }, uA: { value: 0 } };
   const m = new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    vertexShader: `attribute vec2 aOff; attribute float aSeed; uniform float uT; varying vec2 vUv; varying float vPh; varying float vF;
+    vertexShader: `attribute vec2 aOff; attribute float aSeed; uniform float uT; ${TERR_GLSL} varying vec2 vUv; varying float vPh; varying float vF;
 void main(){
   float cyc = uT * (0.9 + aSeed * 0.5) + aSeed * 7.0;
   float k = floor(cyc);
@@ -70,7 +71,7 @@ void main(){
   c = cameraPosition.xz + mod(c - cameraPosition.xz + ${B.toFixed(1)}, ${(2 * B).toFixed(1)}) - ${B.toFixed(1)};
   vUv = position.xz;
   vF = 1.0 - smoothstep(${(B * 0.55).toFixed(1)}, ${(B * 0.95).toFixed(1)}, length(c - cameraPosition.xz));
-  vec3 p = vec3(c.x + position.x * 0.2, 0.075, c.y + position.z * 0.2);
+  vec3 p = vec3(c.x + position.x * 0.2, 0.075 + (c.y > 28.0 ? terrY(c) : 0.0), c.y + position.z * 0.2);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`,
     fragmentShader: `uniform float uA; varying vec2 vUv; varying float vPh; varying float vF;
@@ -150,7 +151,8 @@ export class Rain {
       this.puddles.push(m);
     }
     // Regenbogen über der Koppel und über der großen Wiese
-    this.bows = [rainbowMesh(10, 0.9), rainbowMesh(11, 1.0)];
+    this.bows = [rainbowMesh(10, 0.9), rainbowMesh(11, 1.0), rainbowMesh(62, 4.5)];
+    this.bows[2].mesh.position.set(27, -6, 172);
     this.bows[0].mesh.position.set(11, -1.2, -3); this.bows[0].mesh.rotation.y = 0.15;
     this.bows[1].mesh.position.set(50, -1.4, -14); this.bows[1].mesh.rotation.y = -0.1;
     for (const b of this.bows) { b.mesh.visible = false; scene.add(b.mesh); }

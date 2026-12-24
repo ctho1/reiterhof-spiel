@@ -300,11 +300,11 @@ export function buildAnnex(ctx) {
   const meadowMat = std({ map: texOf(mc), roughness: 0.95 });
   const matN = T.photoTex('matgrass_n', [(Me.x1 - Me.x0) / 2.4, (Me.z1 - Me.z0) / 2.4]);
   if (matN) { meadowMat.normalMap = matN; meadowMat.normalScale = new THREE.Vector2(0.9, 0.9); }
-  rug(Me, meadowMat);
+  (W.indoor ??= []).push(rug(Me, meadowMat));   // draußen übernimmt der durchgehende Boden (terrain.js)
   const mColor = sampler(mc, Me);
   W.grassAreas = W.grassAreas || [];
   W.grassAreas.push({
-    ...Me, y: 0.06, density: 0.7, height: 1.35,
+    ...Me, y: 0.06, density: 0.7, height: 1.35, indoor: true,
     colorAt: mColor,
     isGrass: (x, z) => x > Me.x0 + 0.4 && x < Me.x1 - 0.4 && z > Me.z0 + 0.4 && z < Me.z1 - 0.4 && segDist(x, z, mPath) > 1.3 && segDist(x, z, mPath2) > 1.05,
   });

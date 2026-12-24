@@ -8,16 +8,19 @@ Es braucht keine Internetverbindung und enthält weder Werbung noch Käufe. Die 
 
 | | |
 |---|---|
-| ![Sprung über Strohballen](bilder/sprung.jpg) | ![Geteilter Bildschirm im Abendrot](bilder/zu-zweit.jpg) |
-| *Sprung über die Strohballen auf dem Galoppierfeld* | *Zu zweit am geteilten Bildschirm, Abendrot* |
-| ![Winternacht mit Polarlicht](bilder/nacht.jpg) | ![Einhorn im Galopp](bilder/galopp.jpg) |
-| *Nacht mit Schnee und Polarlicht* | *Das Einhorn Funkel im Galopp* |
+| ![Der Hof mit Stall und Clubhaus](bilder/hof.jpg) | ![Zwei Reiterinnen auf der weiten Wiese vor den Bergen](bilder/wiese.jpg) |
+| *Der Hof mit Stall und Clubhaus* | *Ausritt auf der Weiten Wiese* |
+| ![Einhorn im Galopp](bilder/galopp.jpg) | ![Sprung über Strohballen](bilder/sprung.jpg) |
+| *Das Einhorn Funkel im Galopp* | *Sprung über die Strohballen auf dem Galoppierfeld* |
+| ![Winternacht mit Polarlicht](bilder/nacht.jpg) | ![Geteilter Bildschirm im Abendrot](bilder/zu-zweit.jpg) |
+| *Nacht mit Schnee und Polarlicht* | *Zu zweit am geteilten Bildschirm, Abendrot* |
 
 ## Was das Spiel kann
 
 **Tiere versorgen**
 - 20 Pferde, Ponys und Fohlen, ein Einhorn, dazu Hunde, Katzen, Hühner und Kaninchen
 - füttern, tränken, bürsten, streicheln, ausmisten; Symbole über den Tieren zeigen, was sie brauchen
+- frei laufende Pferde: Sie gehen von selbst los und bleiben nur bei geschlossener Tür in der Box
 - Pferde am Strick führen und ihnen bei Regen und Schnee Decken auflegen
 
 **Reiten**
@@ -25,6 +28,7 @@ Es braucht keine Internetverbindung und enthält weder Werbung noch Käufe. Die 
 - Parcours mit sechs Hindernissen und Bestzeit
 - Pferderennen über zwei Runden, zu zweit gegeneinander
 - Galoppierfeld mit Strohballen-Sprüngen
+- weite, hügelige Wiese vor dem Hof zum freien Reiten
 
 **Erkunden und sammeln**
 - 16 versteckte goldene Hufeisen, jedes macht den Galopp etwas schneller

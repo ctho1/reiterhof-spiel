@@ -5,6 +5,7 @@ import { LOD } from './detail.js';
 import { buildCreature } from './creatures.js';
 import { Bubble, nameSprite } from './fx.js';
 import { makeSaddle, makeItemMesh } from './items.js';
+import { grassAt, bigDist } from './terrain.js';
 
 const TAU = Math.PI * 2;
 const tmpV = new THREE.Vector3();
@@ -42,6 +43,7 @@ class Animal {
     this.lastPos = new THREE.Vector3().copy(this.pos);
     this.stuckT = 0;
     this.radius = o.radius ?? 0.3;
+    this.nk = o.kind === 'horse' || o.kind === 'pony' || o.kind === 'foal' ? 'gross' : 'klein';   // Größenklasse für die Wegsuche
     this.needs = { hunger: rand(0.25, 0.8), thirst: rand(0.3, 0.85), dirt: rand(0.1, 0.7), love: rand(0.3, 0.7) };
     game.scene.add(this.root);
   }
@@ -60,10 +62,59 @@ class Animal {
     return this.game.tracks?.add(kind, this.pos.x + x * c + z * s, this.pos.y, this.pos.z - x * s + z * c, this.yaw, w, l, 1, depth);
   }
   fwd(out = tmpV) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
+  // Ziel in der eigenen Zone: nur Plätze, die frei und wirklich erreichbar sind. false = nichts gefunden
   pickTarget() {
-    const z = this.zone;
-    this.target.set(rand(z.x0, z.x1), 0, rand(z.z0, z.z1));
+    const z = this.zone, nav = this.game.nav, reach = this.nk === 'gross' ? 15 : 9;
+    if (!z) return false;
+    const comp = nav ? nav.compAt(this.nk, this.pos.x, this.pos.z) : 0;
+    for (let i = 0; i < 24; i++) {
+      const x = rand(z.x0, z.x1), z1 = rand(z.z0, z.z1), d = Math.hypot(x - this.pos.x, z1 - this.pos.z);
+      if (i < 12 && (d > reach || d < 0.8)) continue;
+      if (nav && !nav.good(this.nk, x, z1, comp, i < 16 ? 1 : 0)) continue;
+      if (i < 16 && this.nk === 'gross' && this.game.horses.some((h) => h !== this && Math.hypot(h.pos.x - x, h.pos.z - z1) < 1.9)) continue;
+      this.setTarget(x, z1); return true;
+    }
+    this.setTarget(this.pos.x, this.pos.z);
+    return false;
   }
+  setTarget(x, z) { this.target.set(x, 0, z); this.path = null; this.noWay = false; this.planT = 0; this.fails = 0; }
+  // Geht zum Ziel und dabei um Hindernisse herum. true = angekommen oder kein Weg (dann ist noWay gesetzt)
+  go(dt, maxSpeed, turnRate = 2.5, arrive = 0.5) {
+    const nav = this.game.nav, T = this.target, p = this.pos;
+    if (!nav) return this.steer(dt, maxSpeed, turnRate, arrive);
+    const G = this.goal ??= new THREE.Vector3(1e9, 0, 0), moved = Math.hypot(T.x - G.x, T.z - G.z);
+    this.planT = (this.planT ?? 0) - dt;
+    const rest = () => { this.speed = damp(this.speed, 0, 7, dt); return true; };
+    if (!this.path && this.noWay && this.planT > 0 && moved < 2) return rest();
+    if (!this.path || (moved > 0.6 && this.planT <= 0)) {
+      const r = nav.route(this.nk, p, T);
+      if (r === undefined) { if (!this.path) { this.speed = damp(this.speed, 0, 4, dt); return false; } }
+      else {
+        G.copy(T); this.path = r; this.noWay = !r; this.planT = r ? 0.4 : 2;
+        if (!r) return rest();
+      }
+    }
+    const P = this.path, near = this.nk === 'gross' ? 0.55 : 0.32;
+    while (P.length > 1 && Math.hypot(P[0].x - p.x, P[0].z - p.z) < near) P.shift();
+    const w = P[0], last = P.length === 1, dx = w.x - p.x, dz = w.z - p.z, dist = Math.hypot(dx, dz);
+    if (last && (dist < Math.min(arrive, 0.5) || Math.hypot(T.x - p.x, T.z - p.z) < arrive)) { this.fails = 0; return rest(); }
+    const d = angDiff(this.yaw, Math.atan2(dx, dz));
+    this.yaw += Math.sign(d) * Math.min(Math.abs(d), turnRate * dt);
+    const sp = Math.cos(d) > 0.5 ? maxSpeed * (last ? Math.min(1, dist / 1.2 + 0.3) : 1) : maxSpeed * 0.2;
+    this.speed = damp(this.speed, sp, 3, dt);
+    // Kommt es voran? Sonst erst einen neuen Weg suchen, dann aufgeben – nie dauernd gegen etwas laufen
+    const L = this.progP ??= p.clone();
+    this.progT = (this.progT ?? 0) + dt; this.progD = (this.progD ?? 0) + Math.abs(this.speed) * dt;
+    if (this.progT > 0.8) {
+      const stuck = this.progD > 0.2 && Math.hypot(p.x - L.x, p.z - L.z) < this.progD * 0.3;
+      L.copy(p); this.progT = this.progD = 0;
+      this.fails = stuck ? (this.fails ?? 0) + 1 : 0;
+      if (this.fails === 1) { this.path = null; this.planT = 0; }
+      else if (this.fails > 1) { this.fails = 0; this.path = null; this.noWay = true; this.planT = 2.5; G.copy(T); this.speed = 0; return true; }
+    }
+    return false;
+  }
+  // geradewegs aufs Ziel zu, ohne Wegsuche
   steer(dt, maxSpeed, turnRate = 2.5, arrive = 0.5) {
     const dx = this.target.x - this.pos.x, dz = this.target.z - this.pos.z;
     const dist = Math.hypot(dx, dz);
@@ -85,29 +136,24 @@ class Animal {
     this.vy -= 18 * dt;
     this.pos.y += this.vy * dt;
     const g = P.groundAt(this.pos.x, this.pos.z, this.pos.y, 0.2, step).h;
+    // bergab am Boden bleiben (Hügel, kleine Stufen) statt zu hüpfen
+    if (this.onGround && this.vy <= 0 && this.pos.y > g && this.pos.y - g < 0.3) this.pos.y = g;
     if (this.pos.y <= g) {
       if (!this.onGround && this.vy < -4) this.onLand?.(this.vy);
       this.pos.y = g; this.vy = 0; this.onGround = true;
     } else if (this.pos.y > g + 0.05) this.onGround = false;
     // seitliche Kollision mit mehreren Kreisen
     const y0 = this.pos.y + hRange[0], y1 = this.pos.y + hRange[1];
+    this.edge = null;
     for (const [off, r] of circles) {
       const cp = { x: this.pos.x + f.x * off, z: this.pos.z + f.z * off };
       const ox = cp.x, oz = cp.z;
       P.resolve(cp, r, y0, y1);
+      this.edge ??= P.edge ?? null;
       this.pos.x += cp.x - ox; this.pos.z += cp.z - oz;
     }
     // Spieler & Tiere gegenseitig
     this.root.rotation.y = this.yaw;
-  }
-  checkStuck(dt) {
-    if (this.speed > 0.3) {
-      this.stuckT += dt;
-      if (this.stuckT > 2.5) {
-        if (this.pos.distanceTo(this.lastPos) < 0.3) { this.pickTarget(); this.timer = 1; }
-        this.lastPos.copy(this.pos); this.stuckT = 0;
-      }
-    } else { this.stuckT = 0; this.lastPos.copy(this.pos); }
   }
   nearestPlayer(maxD = 1e9) {
     let best = null, bd = maxD;
@@ -175,7 +221,9 @@ export class Horse extends Animal {
     this.jumpCount = 0;
     this.c.mat.userData.uniforms.uDirt.value = this.needs.dirt;
     this.course = null;
-    this.saddled = false;   // Sattel und Trense bleiben nach dem ersten Reiten drauf
+    this.saddled = false;   // Sattel und Trense: nur solange jemand reitet
+    this.roam = false;      // irgendwo abgestellt: sucht sich selbst einen schönen Platz
+    this.slope = 0;
     this.leader = null;     // wer das Pferd gerade am Strick führt
     this.blanket = null;    // Farbnummer der aufgelegten Decke
     this.needs.warm = rand(0.6, 1);
@@ -213,12 +261,47 @@ export class Horse extends Animal {
     this.refreshTack();
     return i;
   }
-  // Wohin gehört das Pferd, wenn man es loslässt? (Wiese, Koppel, alte Heimat – sonst genau hier)
-  zoneHere() {
-    const Z = this.game.world.zones, p = this.pos;
-    const inside = (z, m = 0.5) => z && p.x > z.x0 - m && p.x < z.x1 + m && p.z > z.z0 - m && p.z < z.z1 + m;
-    for (const z of [this.homeZone, Z.meadow, Z.paddock, Z.foals]) if (inside(z)) return z;
-    return { x0: p.x - 2.5, x1: p.x + 2.5, z0: p.z - 2.5, z1: p.z + 2.5 };
+  inZone(z, m = 0.5) { const p = this.pos; return !!z && p.x > z.x0 - m && p.x < z.x1 + m && p.z > z.z0 - m && p.z < z.z1 + m; }
+  // Box, in der das Pferd gerade steht
+  boxHere() { const Z = this.game.world.zones; return [...Z.holz, ...Z.reit].find((z) => z.door && this.inZone(z, 0.45)) ?? null; }
+  // losgelassen: Koppel, Wiese, Fohlenweide oder Box? Sonst ist es frei und spaziert bald von selbst davon
+  settle() {
+    const Z = this.game.world.zones;
+    this.zone = this.boxHere() ?? [this.homeZone, Z.meadow, Z.paddock, Z.foals].find((z) => this.inZone(z)) ?? null;
+    this.roam = !this.zone; this.leave = true; this.path = null;
+  }
+  // Steht die Boxentür offen (oder gibt es gar keine), kommt es überall hin
+  isLoose() {
+    const nav = this.game.nav; if (!nav || this.foal) return false;
+    if (this.zone && !this.zone.door) return false;
+    return nav.compAt('gross', this.pos.x, this.pos.z) === nav.compAt('gross', -1.4, 9);
+  }
+  // nächster Platz auf dem Spaziergang: am liebsten Gras, nie in fremde Boxen
+  // Kein Weg nach draußen? Dann mit einem Satz über den Zaun (höchstens gut 6 m weit)
+  hopOut() {
+    const nav = this.game.nav, M = nav.maps.gross, k = nav.near(M, this.pos.x, this.pos.z, 16, nav.compAt('gross', -1.4, 9));
+    if (k < 0) return false;
+    const b = new THREE.Vector3(nav.px(k), 0, nav.pz(k)); b.y = this.game.physics.groundAt(b.x, b.z, 1, 0.2, 0.3).h;
+    const dx = b.x - this.pos.x, dz = b.z - this.pos.z;
+    this.hop = { k: 0, a: this.pos.clone(), b, yaw: Math.atan2(dx, dz), dur: 0.55 + Math.hypot(dx, dz) * 0.09 };
+    return true;
+  }
+  roamTarget() {
+    const g = this.game, nav = g.nav, Z = g.world.zones, p = this.pos, comp = nav.compAt('gross', p.x, p.z), inBox = !!this.boxHere(), inBig = nav.inBig(p.x, p.z);
+    const boxes = [...Z.holz, ...Z.reit], trip = Math.random();
+    let best = null, bs = -1;
+    for (let i = 0; i < 26; i++) {
+      let x, z;
+      if (nav.big && !inBig && trip < 0.2 && i < 8) { x = rand(5, 45); z = rand(36, 62); }
+      else { const a = this.yaw + rand(-1.9, 1.9), d = inBox ? rand(9, 24) : rand(4, inBig ? 22 : 15); x = p.x + Math.sin(a) * d; z = p.z + Math.cos(a) * d; }
+      if (!nav.good('gross', x, z, comp, 2) || boxes.some((b) => x > b.x0 - 1.4 && x < b.x1 + 1.4 && z > b.z0 - 0.8 && z < b.z1 + 0.8)) continue;
+      if (inBig && bigDist(x, z) > -6) continue;
+      if (g.horses.some((h) => h !== this && Math.hypot(h.pos.x - x, h.pos.z - z) < 2.2)) continue;
+      const s = grassAt(x, z) + Math.random() * 0.5; if (s > bs) { bs = s; best = [x, z]; }
+      if (s > 1.2) break;
+    }
+    if (!best) return false;
+    this.setTarget(best[0], best[1]); return true;
   }
   startLead(player) {
     this.leader = player;
@@ -231,9 +314,9 @@ export class Horse extends Animal {
   stopLead() {
     this.leader = null;
     this.mode = 'idle';
-    this.timer = 2.5;
-    this.speed = 0;
-    this.zone = this.zoneHere();
+    this.timer = 4;
+    this.speed = 0; this.wait = 0;
+    this.settle();
     this.refreshTack();
   }
   // geht hinter/neben der Führenden her: Schritt, wenn sie geht – Trab, wenn sie rennt
@@ -245,7 +328,8 @@ export class Horse extends Animal {
     if (d > keep + 0.12) {
       this.target.set(p.pos.x - dx / d * keep, 0, p.pos.z - dz / d * keep);
       const want = Math.min(5.8, Math.max(Math.abs(p.speed) * 1.05, (d - keep) * 2.4));
-      this.steer(dt, want, 3.4, 0.15);
+      // steht etwas im Weg, geht es außen herum
+      if (this.go(dt, want, 3.4, 0.15) && this.noWay) this.steer(dt, want, 3.4, 0.15);
     } else {
       this.speed = damp(this.speed, 0, 7, dt);
       if (d > 0.3) this.facePoint(p.pos);
@@ -259,7 +343,7 @@ export class Horse extends Animal {
     const wx = this.pos.x + x * c + z * s, wz = this.pos.z - x * s + z * c, w = this.meta.hoofR * S * 3.7;
     const snow = g.tracks?.add('hoof', wx, this.pos.y, wz, this.yaw, w, w * 1.05, 1, 1);
     g.audio.hoof(tmpV.set(wx, this.pos.y, wz), { pony: this.pony || this.foal, speed: sp, snow: snow || !!g.tracks?.snowAt(wx, this.pos.y, wz), mine: !!this.rider || !!this.leader });
-    if (sp > 3.5) g.fx[snow ? 'snowPuff' : 'dust'](new THREE.Vector3(wx, this.pos.y + 0.05, wz), snow ? 2 : 1);
+    if (sp > 3.5 && (snow || Math.random() > 0.8 * grassAt(wx, wz))) g.fx[snow ? 'snowPuff' : 'dust'](new THREE.Vector3(wx, this.pos.y + 0.05, wz), snow ? 2 : 1);
   }
   circles() {
     const l = this.len * 0.55;
@@ -319,7 +403,7 @@ export class Horse extends Animal {
     this.rider = player;
     this.mode = 'ridden';
     this.speed = 0;
-    // Sattel und Trense werden beim ersten Aufsteigen angelegt und bleiben drauf
+    // Sattel und Trense werden beim Aufsteigen angelegt und verschwinden beim Absteigen wieder
     this.ensureTack();
     if (!this.saddled) {
       this.saddled = true;
@@ -332,10 +416,12 @@ export class Horse extends Animal {
   dismount() {
     this.rider = null;
     this.mode = 'idle';
-    this.timer = 3;
+    this.timer = 4;
     this.speed = 0;
-    // neue Heimat: dort, wo man abgestiegen ist (oder Wiese/Koppel/alte Zone, falls drin)
-    this.zone = this.zoneHere();
+    if (this.saddled && !this.game.filming) this.game.fx.sparkles(this.seatPos().setY(this.pos.y + 1.5), 10);
+    this.saddled = false; this.wait = 0;
+    this.refreshTack();
+    this.settle();
   }
   pet(player) {
     super.pet(player);
@@ -390,6 +476,11 @@ export class Horse extends Animal {
       const d = this.followLeader(dt);
       if (d > 7.5) this.game.stopLead(this.leader, false, '😮 Der Strick ist abgerutscht!');
     } else if (!this.rider) this.ai(dt);
+    // Rand der Weiten Wiese: das Pferd dreht von selbst sanft um, statt gegen den Wald zu laufen
+    else if (this.edge && this.speed > 0.5) {
+      const e = this.edge, f = this.fwd(), out = f.x * e.x + f.z * e.z;
+      if (out > -0.25) this.yaw += ((f.z * e.x - f.x * e.z) > 0 ? -1 : 1) * 2.6 * dt;
+    }
     if (this.targetYaw !== undefined && !this.rider) {
       const d = angDiff(this.yaw, this.targetYaw);
       this.yaw += Math.sign(d) * Math.min(Math.abs(d), 2.5 * dt);
@@ -399,7 +490,7 @@ export class Horse extends Animal {
     const preY = this.pos.y;
     this.integrate(dt, this.circles(), [0.32 * this.scale, 1.7 * this.scale], 0.32);
     if (wasAir && this.onGround) {
-      this.game.fx.dust(tmpV.copy(this.pos).setY(0.1), 6);
+      this.game.fx.dust(tmpV.copy(this.pos).setY(this.pos.y + 0.1), 6);
       const snowy = this.game.tracks?.snowAt(this.pos.x, this.pos.y, this.pos.z);
       this.game.audio.land(snowy);
       this.lastP = {};
@@ -408,6 +499,11 @@ export class Horse extends Animal {
     // Wasser
     const w = this.game.physics.waterAt(this.pos.x, this.pos.z);
     if (w && Math.abs(this.speed) > 1 && Math.random() < dt * 8) this.game.fx.splash(tmpV.copy(this.pos).setY(0.25), 4);
+    // Hügel: Pferd neigt sich mit dem Hang
+    const ter = this.game.physics.terrain, fw = this.fwd();
+    const sl = ter && this.pos.z > 29 ? Math.atan2(ter(this.pos.x + fw.x * 0.8, this.pos.z + fw.z * 0.8) - ter(this.pos.x - fw.x * 0.8, this.pos.z - fw.z * 0.8), 1.6) : 0;
+    this.slope = damp(this.slope, this.onGround ? sl : 0, 8, dt);
+    this.root.rotation.set(-this.slope * 0.85, this.yaw, 0, 'YXZ');
     this.animate(dt);
     this.bubble.set(this.wantsBubble());
     this.bubble.update(dt);
@@ -444,7 +540,8 @@ export class Horse extends Animal {
   ai(dt) {
     const g = this.game;
     // Fohlen folgen der Mutter
-    if (this.mother && this.mode !== 'eat') {
+    this.momT = Math.max(0, (this.momT ?? 0) - dt);
+    if (this.mother && this.mode !== 'eat' && this.mode !== 'film' && !this.momT) {
       const md = this.mother.pos.distanceTo(this.pos);
       if (md > 3.5) { this.target.copy(this.mother.pos); this.mode = 'follow'; }
     }
@@ -458,10 +555,11 @@ export class Horse extends Animal {
     // damit man in Ruhe aufsteigen kann (statt dass das Pferd davonspaziert)
     if (this.rideable && (this.mode === 'wander' || this.mode === 'idle' || this.mode === 'graze')) {
       const [pl] = this.nearestPlayer(3);
-      if (pl && !pl.item && !pl.mount) {
-        this.mode = 'idle';
-        this.timer = Math.max(this.timer, 1.5);
-      }
+      if (pl && !pl.mount && (!pl.item || pl.pos.distanceTo(this.pos) < 2.2)) {
+        // … aber nicht ewig: Nach einer Weile spaziert es trotzdem los
+        this.wait = (this.wait ?? 0) + dt;
+        if (this.wait < 8) { this.mode = 'idle'; this.timer = Math.max(this.timer, 1.5); }
+      } else if (this.wait && !this.nearestPlayer(5)[0]) this.wait = Math.max(0, this.wait - dt * 3);
     }
 
     switch (this.mode) {
@@ -469,9 +567,25 @@ export class Horse extends Animal {
         this.speed = damp(this.speed, 0, 5, dt);
         this.timer -= dt;
         if (this.timer < 0) {
-          if (Math.random() < 0.55 && this.zone) { this.mode = 'wander'; this.pickTarget(); }
-          else { this.mode = 'graze'; this.timer = rand(3, 8); }
+          const loose = this.isLoose();
+          if (loose && !this.roam) { this.roam = true; this.leave = true; this.zone = null; }   // Boxentür steht offen: raus hier
+          // unterwegs auf Wiese oder Koppel gelandet: dort gefällt es ihm meistens
+          if (this.roam && !this.leave && Math.random() < 0.25) { const Z = g.world.zones, z = [Z.meadow, Z.paddock].find((q) => this.inZone(q, -1)); if (z) { this.zone = z; this.roam = false; } }
+          const walk = this.leave || Math.random() < 0.55;
+          if (walk && (this.roam ? this.roamTarget() : this.pickTarget())) { this.mode = 'wander'; this.leave = false; }
+          else if (walk && this.roam && !loose && this.hopOut()) this.mode = 'hop';   // eingesperrt (z. B. im Hühnerhof): hinausspringen
+          else { this.mode = 'graze'; this.timer = this.leave ? 1.5 : rand(3, 8); }
         }
+        break;
+      }
+      case 'hop': {
+        const H = this.hop, d = angDiff(this.yaw, H.yaw);
+        if (H.k <= 0 && Math.abs(d) > 0.12) { this.yaw += Math.sign(d) * Math.min(Math.abs(d), 1.8 * dt); this.speed = damp(this.speed, 0, 6, dt); break; }
+        if (!H.k) { H.a.copy(this.pos); this.game.audio.jumpHorse(); }
+        H.k = Math.min(1, H.k + dt / H.dur);
+        this.pos.lerpVectors(H.a, H.b, H.k); this.pos.y += 4 * 1.35 * H.k * (1 - H.k);
+        this.speed = 3.5; this.vy = 0; this.onGround = false;
+        if (H.k >= 1) { this.speed = 1; this.mode = 'idle'; this.timer = 1; this.leave = true; }
         break;
       }
       case 'graze': {
@@ -481,17 +595,15 @@ export class Horse extends Animal {
         break;
       }
       case 'wander': {
-        if (this.steer(dt, this.walkSpeed, 1.6, 0.6)) { this.mode = 'idle'; this.timer = rand(2, 6); }
-        this.checkStuck(dt);
+        if (this.go(dt, this.walkSpeed, 1.6, 0.6)) { this.mode = 'idle'; this.timer = rand(2, 6); }
         break;
       }
       case 'follow': {
-        if (this.steer(dt, this.walkSpeed * 1.6, 2.5, 1.6)) { this.mode = 'idle'; this.timer = rand(1, 3); }
-        this.checkStuck(dt);
+        if (this.go(dt, this.walkSpeed * 1.6, 2.5, 1.6)) { this.mode = 'idle'; this.timer = rand(1, 3); if (this.noWay) this.momT = rand(5, 10); }
         break;
       }
       case 'treat': {
-        this.steer(dt, this.walkSpeed * 1.4, 2.2, 1.5 * this.scale + 0.6);
+        if (this.go(dt, this.walkSpeed * 1.4, 2.2, 1.5 * this.scale + 0.6)) this.facePoint(this.target);
         break;
       }
       case 'eat': {
@@ -500,12 +612,12 @@ export class Horse extends Animal {
         break;
       }
     }
-    if (this.zone && this.mode !== 'treat' && this.mode !== 'follow') {
-      // sanft in der Zone halten
-      const z = this.zone;
-      if (this.pos.x < z.x0 - 1 || this.pos.x > z.x1 + 1 || this.pos.z < z.z0 - 1 || this.pos.z > z.z1 + 1) {
-        if (this.mode !== 'wander') { this.mode = 'wander'; this.pickTarget(); }
-      }
+    // Aus der Koppel oder Wiese geraten? Auf dem richtigen Weg zurück – oder, wenn es keinen gibt, frei umherziehen
+    if (this.zone && (this.mode === 'idle' || this.mode === 'graze') && !this.zone.door && !this.inZone(this.zone, 1) && this.timer < 3) {
+      const z = this.zone, nav = g.nav;
+      if (nav?.route('gross', this.pos, { x: (z.x0 + z.x1) / 2, z: (z.z0 + z.z1) / 2 }) === null && !this.foal) { this.zone = null; this.roam = true; }
+      else if (this.pickTarget()) this.mode = 'wander';
+      else this.timer = 4;
     }
   }
   animate(dt) {
@@ -595,7 +707,7 @@ export class Horse extends Animal {
     const back = Math.min(0.16, sp * 0.02), hop = THREE.MathUtils.clamp(-this.vy * 0.018, -0.08, 0.10) + Math.sin(ph * 2) * 0.012 * Math.min(1, sp / 3);
     hu.uHSway.value.set(0, damp(hu.uHSway.value.y, back * 0.35 + hop, 8, dt), damp(hu.uHSway.value.z, -back, 4, dt));
     let near = 1e9; for (const c of this.game.viewCams ?? []) near = Math.min(near, c.position.distanceTo(this.pos) * c.fov / 55);
-    this.c.setFar(near > (LOD.mobile ? 7 : 15));
+    this.c.setFar(near > (LOD.mobile ? 7 : 10));
     // Schweif
     const swish = Math.sin(this.t * 1.3) * 0.12 + Math.sin(this.t * 3.1) * 0.05 * (this.happyT > 0 ? 3 : 1);
     b.tail1.rotation.z = swish;
@@ -667,7 +779,9 @@ export class Dog extends Animal {
     if (!this.cat && ball && ball.thrown && !ball.held && !this.carry) {
       this.mode = 'fetch';
       this.target.copy(ball.pos);
-      if (this.steer(dt, 4.2, 5, 0.45) || this.pos.distanceTo(ball.pos) < 0.55) {
+      const there = this.go(dt, 4.2, 5, 0.45);
+      if (there && this.noWay) { ball.thrown = false; this.mode = 'idle'; this.timer = 2; return; }   // Ball liegt unerreichbar
+      if (there || this.pos.distanceTo(ball.pos) < 0.55) {
         this.carry = ball;
         ball.heldBy = this;
         ball.thrown = false;
@@ -679,7 +793,7 @@ export class Dog extends Animal {
       const p = this.carry.thrower ?? this.nearestPlayer()[0];
       if (p) {
         this.target.copy(p.pos);
-        if (this.steer(dt, 3.6, 5, 1.2)) {
+        if (this.go(dt, 3.6, 5, 1.2)) {
           // ablegen
           const ball = this.carry;
           ball.heldBy = null;
@@ -696,13 +810,13 @@ export class Dog extends Animal {
       return;
     }
     if (this.follow) {
-      const [pl, d] = this.nearestPlayer(30);
+      const [pl, d] = this.nearestPlayer(48);
       if (pl && d > 3.2) {
         this.target.copy(pl.pos);
         this.mode = 'follow';
-        this.steer(dt, d > 7 ? 4.0 : 2.4, 4, 2.4);
-        this.sit = damp(this.sit, 0, 6, dt);
-        this.checkStuck(dt);
+        const there = this.go(dt, d > 14 ? 7 : d > 7 ? 4.2 : 2.4, 4, 2.4);
+        this.sit = damp(this.sit, there ? 1 : 0, 6, dt);
+        if (there) this.yaw += angDiff(this.yaw, Math.atan2(pl.pos.x - this.pos.x, pl.pos.z - this.pos.z)) * Math.min(1, dt * 3);
         return;
       }
     }
@@ -712,7 +826,8 @@ export class Dog extends Animal {
         this.speed = damp(this.speed, 0, 6, dt);
         this.sit = damp(this.sit, this.timer < 4 ? 1 : 0, 3, dt);
         this.timer -= dt;
-        if (this.timer < 0 && this.zone && !this.follow) { this.mode = 'wander'; this.pickTarget(); }
+        // wer mitläuft und seine Kinder verloren hat, trottet nach Hause
+        if (this.timer < 0 && this.zone && (!this.follow || !this.nearestPlayer(48)[0])) { if (this.pickTarget()) this.mode = 'wander'; else this.timer = 4; }
         if (this.timer < -6) this.timer = rand(3, 8);
         const [pl] = this.nearestPlayer(6);
         if (pl) this.targetYaw = Math.atan2(pl.pos.x - this.pos.x, pl.pos.z - this.pos.z);
@@ -724,8 +839,7 @@ export class Dog extends Animal {
       }
       case 'wander': {
         this.sit = damp(this.sit, 0, 6, dt);
-        if (this.steer(dt, this.walkSpeed, 3, 0.4)) { this.mode = 'idle'; this.timer = rand(4, 9); }
-        this.checkStuck(dt);
+        if (this.go(dt, this.walkSpeed, 3, 0.4)) { this.mode = 'idle'; this.timer = rand(4, 9); }
         break;
       }
     }
@@ -795,12 +909,12 @@ export class Rabbit extends Animal {
     this.needs.hunger = Math.max(0, this.needs.hunger - dt / 300);
     this.happyT = Math.max(0, this.happyT - dt);
     this.timer -= dt;
-    if (this.mode === 'idle' && this.timer < 0) { this.mode = 'wander'; this.pickTarget(); }
+    if (this.mode === 'idle' && this.timer < 0) { if (this.pickTarget()) this.mode = 'wander'; else this.timer = 2; }
     if (this.mode === 'wander') {
       // huepfend
       this.hopT -= dt;
       if (this.hopT <= 0 && this.onGround) { this.vy = 3.2; this.onGround = false; this.hopT = 0.45; }
-      if (this.steer(dt, this.onGround ? 0.3 : 1.8, 5, 0.3)) { this.mode = 'idle'; this.timer = rand(2, 6); }
+      if (this.go(dt, this.onGround ? 0.3 : 1.8, 5, 0.3)) { this.mode = 'idle'; this.timer = rand(2, 6); }
     } else this.speed = damp(this.speed, 0, 8, dt);
     const air = !this.onGround;
     this.integrate(dt, [[0, 0.15]], [0.05, 0.3], 0.2);
@@ -829,15 +943,15 @@ export class Chicken extends Animal {
     this.grainT = 0;
   }
   wantsBubble() { return this.needs.hunger < 0.3 ? '🌽' : null; }
-  goGrain(p) { this.mode = 'grain'; this.target.copy(p).add(new THREE.Vector3(rand(-0.6, 0.6), 0, rand(-0.6, 0.6))); this.grainT = 5; }
+  goGrain(p) { this.mode = 'grain'; this.setTarget(p.x + rand(-0.6, 0.6), p.z + rand(-0.6, 0.6)); this.grainT = 5; }
   update(dt) {
     this.t += dt;
     this.needs.hunger = Math.max(0, this.needs.hunger - dt / 260);
     this.timer -= dt;
-    if (this.mode === 'idle' && this.timer < 0) { this.mode = 'wander'; this.pickTarget(); }
-    if (this.mode === 'wander') { if (this.steer(dt, 0.9, 5, 0.3)) { this.mode = 'idle'; this.timer = rand(1, 4); } }
+    if (this.mode === 'idle' && this.timer < 0) { if (this.pickTarget()) this.mode = 'wander'; else this.timer = 2; }
+    if (this.mode === 'wander') { if (this.go(dt, 0.9, 5, 0.3)) { this.mode = 'idle'; this.timer = rand(1, 4); } }
     else if (this.mode === 'grain') {
-      if (this.steer(dt, 2.6, 7, 0.25)) {
+      if (this.go(dt, 2.6, 7, 0.25)) {
         this.grainT -= dt;
         this.needs.hunger = Math.min(1, this.needs.hunger + dt * 0.4);
         if (this.grainT < 0) { this.mode = 'idle'; this.timer = 2; }

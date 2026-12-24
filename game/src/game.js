@@ -88,8 +88,8 @@ export class Game {
     this.animals.push(new Dog(this, { name: 'Schatten', cat: true, zone: { x0: -21.2, x1: -18.8, z0: -18, z1: -6 }, x: -20, z: -8, build: {}, coat: { body: 0x8a8a90, ear: 0x8a8a90 }, mat: { pattern: 1, patColor: 0xf2f2f2, patScale: 5 } }));
     // Kaninchen & Huehner
     const rz = W.zones.rabbits;
-    this.animals.push(new Rabbit(this, { name: 'Hoppel', zone: rz, x: 15.5, z: -7.5, coat: { body: 0xf4f2ee, ear: 0xf4f2ee } }));
-    this.animals.push(new Rabbit(this, { name: 'Möhrchen', zone: rz, x: 16.8, z: -8, coat: { body: 0x8a6a4a, ear: 0x8a6a4a, snout: 0xe8ddd0 } }));
+    this.animals.push(new Rabbit(this, { name: 'Hoppel', zone: rz, x: 29.4, z: 15.4, coat: { body: 0xf4f2ee, ear: 0xf4f2ee } }));
+    this.animals.push(new Rabbit(this, { name: 'Möhrchen', zone: rz, x: 30.6, z: 16.2, coat: { body: 0x8a6a4a, ear: 0x8a6a4a, snout: 0xe8ddd0 } }));
     const cz = W.zones.chickens;
     const chickenCols = [[0x9a5a2a, 0x6a3a1a], [0xf2efe8, 0xe8e4dc], [0x2a2a2a, 0x1f3a2a], [0xc07a3a, 0x2f5a3a]];
     ['Henni', 'Flöckchen', 'Rabea', 'Gockel'].forEach((n, i) => {
@@ -189,13 +189,15 @@ export class Game {
       () => ({ kind: 'tree', icon: '🌳', text: 'Klettere ins Baumhaus am Teich', need: 1, onEvent: (t, d) => t === 'climb' && d.player.pos.y > 2.4 && d.player.pos.x > 26 && d.player.pos.z < -15 }),
       () => ({ kind: 'roof', icon: '🏠', text: 'Klettere aufs Dach vom Clubhaus', need: 1, onEvent: (t, d) => t === 'climb' && d.player.pos.y > 4.5 }),
       () => ({ kind: 'foals', icon: '🍼', text: 'Streichle ein Fohlen', need: 1, onEvent: (t, d) => t === 'pet' && d.animal.foal }),
-      () => this.world.zones.meadow && { kind: 'lead', icon: '🪢', text: 'Führe ein Pferd am Strick auf die große Wiese und lass es dort los', need: 1, onEvent: (t, d) => t === 'release' && d.zone === this.world.zones.meadow },
+      () => this.world.zones.meadow && { kind: 'lead', icon: '🪢', text: 'Führe ein Pferd am Strick auf die Blumenwiese und lass es dort los', need: 1, onEvent: (t, d) => t === 'release' && d.zone === this.world.zones.meadow },
       () => { const h = pick(this.horses.filter((x) => x.blanket == null && !x.rider)); return h && { kind: 'blanket', icon: '🧣', text: `Leg ${h.name} eine Decke auf`, need: 1, onEvent: (t, d) => t === 'blanket' && d.animal === h }; },
       () => this.horses.some((h) => h.unicorn) && { kind: 'unicorn', icon: '🦄', text: 'Reite auf dem Einhorn Funkel', need: 1, onEvent: (t, d) => t === 'mount' && d.horse.unicorn },
       () => this.world.playground && { kind: 'swing', icon: '🎠', text: 'Schaukle ganz hoch auf dem Spielplatz', need: 1, onEvent: (t) => t === 'swingHigh' },
       () => this.world.playground && { kind: 'slide', icon: '🛝', text: 'Rutsch die Rutsche hinunter', need: 1, onEvent: (t) => t === 'slide' },
       () => this.world.playground && { kind: 'tramp', icon: '🤸', text: 'Hüpf 5-mal auf dem Trampolin', need: 5, onEvent: (t) => t === 'tramp' },
       () => this.world.playground && { kind: 'seesaw', icon: '⚖️', text: 'Wippe auf der Wippe', need: 1, onEvent: (t) => t === 'seesaw' },
+      () => this.physics.terrain && { kind: 'big', icon: '🌄', text: 'Galoppiere durch das große Tor auf die Weite Wiese', need: 1, onEvent: (t) => t === 'bigRide' },
+      () => { const h = this.horses.find((x) => !x.foal && x.homeZone?.door && x.roam && !x.rider); return h && { kind: 'home', icon: '🏡', text: `${h.name} spaziert umher: Bring es in eine Box und mach die Tür zu`, need: 1, onEvent: (t, d) => t === 'doorShut' && d.inside.includes(h) }; },
       () => this.world.fieldJumps && { kind: 'field', icon: '🌾', text: 'Galoppiere auf dem Feld über 3 Strohballen', need: 3, onEvent: (t) => t === 'fieldJump' },
     ];
     for (let tries = 0; tries < 30; tries++) {
@@ -364,7 +366,11 @@ export class Game {
     if (msg) this.hud.toast(msg);
     if (!mounting) {
       this.audio.clip?.();
-      if (h.zone === this.world.zones.meadow && !msg) this.hud.toast(`🌼 ${h.name} darf jetzt auf der großen Wiese grasen!`);
+      if (!msg) {
+        const box = h.zone?.door;
+        if (h.zone === this.world.zones.meadow) this.hud.toast(`🌼 ${h.name} darf jetzt auf der Blumenwiese grasen!`);
+        else if (box?.open) this.hud.toast(`🚪 Mach die Boxentür zu, sonst spaziert ${h.name} wieder hinaus!`);
+      }
       this.emit('release', { player: p, horse: h, zone: h.zone });
     }
   }
@@ -465,6 +471,11 @@ export class Game {
   toggleDoor(door) {
     door.open = !door.open;
     this.audio.door();
+    if (!door.open) {
+      const inside = this.horses.filter((h) => !h.rider && h.boxHere()?.door === door);
+      for (const h of inside) h.settle();
+      if (inside.length) this.emit('doorShut', { inside });
+    }
   }
 
   // ---------- Parcours ----------
@@ -529,6 +540,17 @@ export class Game {
     }
   }
 
+  // Pferde laufen nicht durcheinander hindurch, sondern weichen sich sanft aus
+  spread(dt) {
+    const H = this.horses;
+    for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) {
+      const a = H[i], b = H[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, m = (a.r + b.r) * 1.5, d = Math.hypot(dx, dz);
+      if (d >= m || d < 1e-4 || Math.abs(a.pos.y - b.pos.y) > 1) continue;
+      const fa = !a.rider && a.mode !== 'film', fb = !b.rider && b.mode !== 'film', k = Math.min(m - d, 0.9 * dt) / d;
+      if (fa) { a.pos.x -= dx * k; a.pos.z -= dz * k; }
+      if (fb) { b.pos.x += dx * k; b.pos.z += dz * k; }
+    }
+  }
   // ---------- Hauptschleife ----------
   update(dt, inputs) {
     this.time += dt;
@@ -566,6 +588,7 @@ export class Game {
     });
     // Tiere
     for (const a of this.animals) a.update(dt);
+    this.spread(dt);
     for (const p of this.players) if (p.mount) p.syncSeat(dt);
     for (const h of this.horses) if (h.tack && !h.rider) h.tack.update(null);
     // Spieler vs. Tiere (sanft wegschieben)
@@ -641,6 +664,7 @@ export class Game {
       if (free.length) { const m = pick(free); m.active = true; m.mesh.visible = true; }
     }
     this.updateCourse(dt);
+    for (const p of this.players) if (p.mount && p.mount.pos.z > 44 && Math.abs(p.mount.speed) > 5.5) this.emit('bigRide', { player: p });
     // Wasser animieren
     for (const w of this.world.waterSurfaces) w.position.y = 0.2 + Math.sin(this.time * 1.5) * 0.008;
     this.fx.update(dt);

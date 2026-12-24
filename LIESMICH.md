@@ -51,19 +51,24 @@ Alleine spielen: alle Tasten steuern dieselbe Figur.
   Aktion drücken (E bzw. Enter). Alle Pferde und das Pony Shetty sind reitbar, nur die Fohlen
   nicht. Vorwärts halten:
   Schritt → Trab → Galopp. Springen über Zäune und Hindernisse.
-  Beim ersten Aufsteigen bekommt das Pferd Schabracke, Sattel und Trense, die Mädchen setzen ihren Reithelm auf.
+  Beim Aufsteigen bekommt das Pferd Schabracke, Sattel und Trense, die Mädchen setzen ihren Reithelm auf.
+  Beim Absteigen verschwindet der Sattel wieder (eine aufgelegte Decke bleibt liegen).
+- **Pferde spazieren von selbst:** Wo immer man ein Pferd abstellt – nach einer Weile geht es allein weiter,
+  grast hier und dort und läuft auch auf die Weite Wiese hinaus. In einer Box bleibt es nur, wenn die **Tür zu** ist.
+- **Weite Wiese:** Vorne führt ein großes Holztor hinaus auf eine riesige, leere Wiese mit sanften Hügeln
+  (rund 190 × 160 m) zum freien Galoppieren. Am Waldrand dreht das Pferd von selbst um.
 - **Galopp-Bonus:** Jedes gefundene goldene Hufeisen macht den Galopp etwas schneller
   (oben neben dem Hufeisen steht, um wie viel – bis zu +60 %).
 - **Am Strick führen:** Führstrick nehmen (Haken am Waschplatz oder am Wiesentor), zu einem Pferd
   gehen und Aktion drücken: Das Pferd bekommt ein Halfter und läuft hinterher – im Schritt, wenn man
-  geht, im Trab, wenn man rennt. Q bzw. `,` lässt los (auf der Wiese bleibt es dann dort),
+  geht, im Trab, wenn man rennt. Q bzw. `,` lässt los (auf Blumenwiese und Koppel bleibt es dann dort),
   Aktion daneben = aufsteigen.
 - **Pferdedecken:** in der Sattelkammer und am Unterstand auf der Wiese – jedes Mal Aktion drücken
   gibt eine andere (rosa mit Herzen, blau mit Sternen, lila kariert, mintgrün mit Punkten).
   Mit der Decke zum Pferd: Aktion legt sie auf, Q bzw. `,` neben dem Pferd nimmt sie wieder ab.
   Beim Reiten liegt nur der hintere Teil hinter dem Sattel. Bei Regen und Schnee frieren Pferde
   ohne Decke (🥶 über dem Kopf).
-- **Wiese, Feld & Spielplatz:** Rechts durch die Hecke geht es weiter. Auf der
+- **Blumenwiese, Feld & Spielplatz:** Rechts durch die Hecke geht es weiter. Auf der
   großen Blumenwiese wohnen das **Einhorn Funkel** (leuchtendes Horn, Regenbogenmähne, Glitzerspur
   beim Galopp – nachts leuchtet das Horn richtig), Karamell und das Pony Nebel; dazu ein Unterstand
   mit Decken, Heu und Tränke. Daneben das **Galoppierfeld** mit Sandbahn rundherum und
@@ -76,7 +81,7 @@ Alleine spielen: alle Tasten steuern dieselbe Figur.
   Zu zweit gewinnt, wer zuerst im Ziel ist – mit Zeitlupe, Konfetti und Rekord.
 - **Klettern:** gegen Kanten laufen und springen. Ganz oben: die große Holztruhe,
   das Baumhaus am Teich und das Clubhaus-Dach (Treppe + Leiter).
-- **Ausmisten** mit der Mistgabel, **Hühner** mit Körnern füttern, **Kaninchen** mit Karotten,
+- **Ausmisten** mit der Mistgabel, **Hühner** mit Körnern füttern, **Kaninchen** (neben dem Hühnerhof) mit Karotten,
   **Tupfi** den Ball zum Apportieren werfen, Katzen und Hunde streicheln, Stalltüren öffnen.
 - **16 goldene Hufeisen** sind auf dem Hof versteckt (vier davon auf Wiese, Feld und Spielplatz).
 - **Hof-Aufgaben** bringen Sterne; alle 5 Sterne gibt es ein neues Level und eine Rosette im
@@ -140,6 +145,10 @@ three.js (lokal mitgeliefert in `game/lib/three`), alle Figuren und Tiere werden
 prozedural aus weichen Formen modelliert, die Musik wird live erzeugt
 (alle Klänge zum Anhören: `game/test/klaenge.html`).
 
+**Die beiden Mädchen** (`game/src/characters.js`, `face.js`, `hair.js`): Die eine trägt Steppjacke und
+Reitstiefel, die andere Wollmantel mit Ringelbündchen und Gummistiefel. Augenlider und Mund sind echte
+Formen: Sie blinzeln, schauen umher und lachen beim Galoppieren, Springen, Schaukeln und Jubeln.
+
 **Schneller Start** (`game/src/bake.js`): Die fertig ausgerechneten Figuren liegen in `game/assets/figuren-voll.bin`
 (Mac) und `figuren-mobil.bin` (iPhone). Ändert man eine Figur, passen die alten Daten nicht mehr und das Spiel rechnet
 diese Figur wieder live aus. `./app/bauen.sh` erneuert die Dateien von selbst (`app/backen.sh`). `?live` ignoriert sie.
@@ -162,9 +171,13 @@ gut vier Minuten wieder auf. Unter Dächern liegt kein Schnee (`game/src/skymap.
 Gelenken aufgebaut, Landschaft und Bäume stehen in `landscape.js` und `trees.js`.
 Testseiten: `game/test/pferde.html`, `game/test/tiere.html`.
 
+**Gelände, Gras und Wege:** `terrain.js` enthält Höhen, Wege und den Boden bis zum Horizont, `weidegras.js` das Gras
+und die Blumen (wandern auf der Grafikkarte mit der Kamera mit und weichen Kindern und Pferden aus).
+`nav.js` sucht den Tieren Wege um Zäune und durch offene Türen, damit niemand gegen einen Zaun läuft.
+
 Die beiden Mädchen haben fein aufgelöste Köpfe, Augen mit Iris, Lidern und
 Blinzeln, Hände mit Fingern, Haare aus Tausenden einzelnen Strähnen (mit Glanz und Nachschwingen),
-Haut mit durchscheinendem Licht, Stoffe mit Strick-, Sweat- und Jeansstruktur.
+Haut mit durchscheinendem Licht, Stoffe mit Woll-, Strick- und Steppstruktur.
 
 Grafik: Ambient Occlusion (N8AO), Bloom, Miniatur-Tiefenschärfe, AgX-Farbgebung, Spiegelungen
 der Umgebung, Lichtstrahlen mit Staub, 3D-Grasbüschel auf dem Spielteppich und

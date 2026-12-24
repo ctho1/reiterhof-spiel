@@ -18,7 +18,7 @@ codesign --force --deep -s - "$A"
 # Figuren vorberechnen, wenn sich an ihnen etwas geändert hat (sonst müsste das Spiel sie bei jedem Start modellieren)
 alt=0; for b in game/assets/figuren-voll.bin game/assets/figuren-mobil.bin; do
   [ -f $b ] || alt=1
-  for q in bake sdf horse horsehair hair creatures coats characters smallanimals game world items detail; do [ game/src/$q.js -nt $b ] && alt=1; done; done
+  for q in bake sdf horse horsehair hair creatures coats characters face smallanimals game world items detail; do [ game/src/$q.js -nt $b ] && alt=1; done; done
 if [ $alt = 1 ]; then
   app/backen.sh
   cp game/assets/figuren-*.bin "$A/Contents/Resources/game/assets/"

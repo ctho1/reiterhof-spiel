@@ -378,7 +378,8 @@ export function textTex(text, o = {}) {
   g.fillStyle = o.color ?? '#3a2a1a';
   g.font = `${o.weight ?? 'bold'} ${o.size ?? 64}px ${o.font ?? '"Chalkboard SE", "Marker Felt", "Comic Sans MS", sans-serif'}`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  const lines = String(text).split('\n');
+  const lines = String(text).split('\n'), room = W - (o.border ? 44 : 16), wide = Math.max(...lines.map((l) => g.measureText(l).width));
+  if (wide > room) g.font = g.font.replace(/[\d.]+px/, ((o.size ?? 64) * room / wide).toFixed(1) + 'px');   // lange Texte passen sich dem Schild an
   lines.forEach((l, i) => g.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * (o.size ?? 64) * 1.15));
   return tex(c, [1, 1]);
 }

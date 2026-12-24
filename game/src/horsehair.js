@@ -156,6 +156,14 @@ varying vec3 vHT; varying float vHW, vHS, vHH;`)
   transformed.x += (sin(ph + aSeed * 2.5) * 0.020 + sin(ph * 2.3 + aSeed * 9.0) * 0.007) * hw * uHWind;
   transformed.z += cos(ph * 0.8 + aSeed * 3.0) * 0.016 * hw * uHWind; }
 vHW = aW; vHS = aSeed; vHH = aHue;`)
+      // Spitzen nie dünner als ein Bildpunkt: So bleibt die Mähne auch aus der Ferne geschlossen statt gepunktet
+      .replace('#include <project_vertex>', `{ vec3 vp = (modelViewMatrix * vec4(transformed, 1.0)).xyz; float px = 2.0 * length(vp) / (projectionMatrix[1][1] * 900.0);
+  // Breite quer zur Strähne im Bild, damit auch hochkant stehende Bänder sichtbar bleiben
+  vec3 sv = cross(normalize(vHT), normalize(vp)); float sl = length(sv);
+  if (sl > 0.05) { sv /= sl; vec3 bn = (modelViewMatrix * vec4(cross(hTan, objectNormal), 0.0)).xyz; if (dot(sv, bn) < 0.0) sv = -sv;
+    vec3 off = (transpose(mat3(modelViewMatrix)) * sv); off /= max(1e-4, length(off));
+    transformed += off * (gl_VertexID % 2 == 0 ? -1.0 : 1.0) * px * (0.35 + 0.55 * aW); } }
+#include <project_vertex>`)
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
 vec3 hTan = aTan;
 #ifdef USE_SKINNING
@@ -187,6 +195,6 @@ void RE_Direct_HH(const in IncidentLight directLight, const in vec3 geometryPosi
 #undef RE_Direct
 #define RE_Direct RE_Direct_HH`);
   };
-  mat.customProgramCacheKey = () => 'horsehair1' + (rb ? 'r' : '');
+  mat.customProgramCacheKey = () => 'horsehair3' + (rb ? 'r' : '');
   return mat;
 }

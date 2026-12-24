@@ -14,7 +14,8 @@ import { Ambient } from './ambient.js';
 import { Snow } from './snow.js';
 import { Tracks } from './tracks.js';
 import { buildTopMap, topU } from './skymap.js';
-import { AREA } from './landscape.js';
+import { maskFromTop } from './terrain.js';
+import { Nav } from './nav.js';
 import { waterU } from './world.js';
 import { Rain } from './rain.js';
 import { KEYS, KEYS_TEXT } from './game.js';
@@ -166,7 +167,7 @@ function resize() {
 addEventListener('resize', () => applyPR());
 
 // ---------- Menü-Kamera ----------
-const menuCam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 420);
+const menuCam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 640);
 let menuT = 0;
 let peek = null;
 function updateMenuCam(dt) {
@@ -200,7 +201,7 @@ if (TOUCH) {
     <div><h3>👆 Knöpfe</h3>${B(SVG.jump)} springen (an Kanten: hochklettern) · ${B('✋', 'hot')} Aktion: nehmen, füttern, bürsten, aufsteigen … Er leuchtet, wenn etwas geht.<br>${B(SVG.drop)} ablegen / absteigen · ${B(SVG.pause)} Pause</div>
     <div><h3>🐴 Reiten</h3>Mit leeren Händen neben ein Pferd stellen und ${B('✋', 'hot')} drücken. Joystick nach vorne: Schritt → Trab → Galopp. Springen: über Zäune und Hindernisse!<br>Reitet den Parcours von 1 bis 6 auf dem Reitplatz für eine Bestzeit.</div>
     <div><h3>🪢 Führen &amp; Decken</h3>Führstrick nehmen (am Waschplatz oder Wiesentor), zum Pferd gehen und ${B('✋', 'hot')}: Das Pferd läuft mit. ${B(SVG.drop)} lässt los. Decken gibt es in der Sattelkammer und am Unterstand auf der Wiese – bei Regen und Schnee frieren Pferde ohne Decke 🥶.</div>
-    <div><h3>🦄 Wiese &amp; Spielplatz</h3>Rechts durch den großen Durchgang: Einhorn Funkel, das Galoppierfeld mit Strohballen und der Spielplatz mit Schaukel, Rutsche, Trampolin und Wippe. Jedes goldene Hufeisen macht den Galopp schneller!</div>
+    <div><h3>🌄 Wiesen &amp; Spielplatz</h3>Durch das große Holztor vorne geht es hinaus auf die Weite Wiese zum freien Galoppieren. Rechts durch den großen Durchgang: Einhorn Funkel auf der Blumenwiese, das Galoppierfeld mit Strohballen und der Spielplatz mit Schaukel, Rutsche, Trampolin und Wippe. Jedes goldene Hufeisen macht den Galopp schneller!</div>
     <div><h3>🏁 Pferderennen</h3>Vorne am Hof liegt die Rennbahn. Reitet durchs Start-Tor: zwei Runden durch alle leuchtenden Ringe! Der Pfeil über dem Kopf zeigt zum nächsten Ring.</div>
     <div><h3>🌾 Pflegen</h3>Heu: Heuballen &amp; Heuraufe · Karotten &amp; Äpfel: Kisten vorm Reitstall · Wasser: Tränke, Teich, Schlauch · Bürste: Putzkorb &amp; Sattelkammer · Mistgabel: vorm Holzstall · Körner: Sack am Hühnerhof. Blasen über den Tieren zeigen, was sie brauchen.</div>
     <div><h3>👭 Zu zweit</h3>Jede bekommt eine Bildschirmhälfte mit eigenem Joystick und eigenen Knöpfen. Tageszeit, Wetter (Sonne, Regen, Schnee) und Grafik stellt ihr im Pause-Menü ein. Wie lange ein Spiel dauert, stellen die Eltern unter ⏱ Spielzeit ein.</div>`;
@@ -410,9 +411,47 @@ const segs = [...document.querySelectorAll('.seg')].map((el) => {
 function syncSegs() {
   for (const f of segs) f();
   const st = document.getElementById('mstat');
-  if (st && game.save) st.innerHTML = `<b>⭐ ${game.save.stars}</b><b>🏆 Level ${game.level()}</b><b>🧲 ${game.save.found.length}${game.horseshoes ? ' / ' + game.horseshoes.length : ''}</b>`.replace('🧲', '<svg viewBox="0 0 24 24"><path d="M6 3v8a6 6 0 0 0 12 0V3" fill="none" stroke="#ffcf5a" stroke-width="4.4" stroke-linecap="round"/></svg>');
+  if (!st || !game.save) return;
+  // Fortschritt bis zur nächsten Rosette (alle 5 Sterne) und gefundene Hufeisen
+  const n = game.save.stars % 5, all = game.horseshoes?.length ?? 16, key = game.save.stars + '/' + game.save.found.length + '/' + all;
+  if (st.dataset.k === key) return;
+  st.dataset.k = key;
+  st.innerHTML = `<div class="lvl"><b>🏆 Level ${game.level()}</b><span class="dots">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span><small>${5 - n === 1 ? 'noch 1 Stern' : `noch ${5 - n} Sterne`} bis zur Rosette</small></div>
+    <div class="shoe"><svg viewBox="0 0 24 24"><path d="M6 3v8a6 6 0 0 0 12 0V3" fill="none" stroke="#ffcf5a" stroke-width="4.4" stroke-linecap="round"/></svg><b>${game.save.found.length}<small> / ${all}</small></b></div>`;
 }
 setInterval(() => { if (!menu.classList.contains('hidden')) syncSegs(); }, 400);
+// Kleine Tipps, die im Menü wechseln
+const TIPS = [
+  '🌄 Durch das große Holztor geht es hinaus auf die Weite Wiese: Dort könnt ihr galoppieren, so weit ihr wollt!',
+  '🚪 Bringt ihr ein Pferd in die Box? Dann macht die Tür zu, sonst spaziert es wieder hinaus!',
+  '🥕 Mit einer Karotte in der Hand kommen die Pferde zu euch.',
+  '🐎 Jedes goldene Hufeisen macht den Galopp ein bisschen schneller.',
+  '🏇 Mit genug Schwung springen die Pferde sogar über Zäune.',
+  '🧣 Bei Regen und Schnee freuen sich die Pferde über eine warme Decke.',
+  '🐶 Werft Tupfi den Ball: Der Hund bringt ihn zurück!',
+];
+const tipEl = document.getElementById('mtip'); let tipI = (Math.random() * TIPS.length) | 0;
+function nextTip() { tipEl.classList.remove('show'); setTimeout(() => { tipEl.textContent = TIPS[tipI = (tipI + 1) % TIPS.length]; tipEl.classList.add('show'); }, 450); }
+nextTip(); setInterval(() => { if (!menu.classList.contains('hidden')) nextTip(); }, 9000);
+// Menü mit Pfeiltasten und Eingabetaste (oder Gamepad-Steuerkreuz und Knopf)
+function menuMove(d) {
+  const L = [...menu.querySelectorAll('.resume, .mode')].filter((b) => b.offsetParent), i = L.indexOf(document.activeElement);
+  L[i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length]?.focus();
+}
+const menuOpen = () => !menu.classList.contains('hidden') && help.classList.contains('hidden') && !document.getElementById('eltern')?.offsetParent && !timer.locked;
+addEventListener('keydown', (e) => {
+  if (!menuOpen()) return;
+  if (e.code === 'ArrowDown' || e.code === 'ArrowUp') menuMove(e.code === 'ArrowDown' ? 1 : -1);
+  else if (e.code === 'Enter' && !e.repeat && document.activeElement?.matches('#menu button')) document.activeElement.click();
+});
+let padWas = 0;
+function menuPad() {
+  if (!menuOpen()) return;
+  const g = (navigator.getGamepads?.() || []).find(Boolean); if (!g) return;
+  const y = g.axes[1] ?? 0, now = g.buttons[12]?.pressed || y < -0.6 ? -1 : g.buttons[13]?.pressed || y > 0.6 ? 1 : g.buttons[0]?.pressed ? 2 : 0;
+  if (now && now !== padWas) { if (now === 2) document.activeElement?.matches('#menu button') && document.activeElement.click(); else menuMove(now); }
+  padWas = now;
+}
 document.getElementById('moreBtn').addEventListener('click', () => document.getElementById('mmore').classList.toggle('hidden'));
 function setWeather(w) {
   weather = w;
@@ -435,6 +474,7 @@ function setPlace(p) {
   place = p === 'zimmer' ? 'zimmer' : 'draussen';
   localStorage.setItem('hofOrt', place);
   game.world.landscape.setOn(place !== 'zimmer');
+  game.grass.indoor(place === 'zimmer');
   topU.uRoof.value = place === 'zimmer' ? 0 : 1;
   game.day.refresh();
   const os = document.getElementById('osel'); if (os) os.value = place;
@@ -443,23 +483,34 @@ window.__place = setPlace;
 window.__weather = { set: setWeather, get: () => weather };
 
 // ---------- Schattenausschnitt ----------
-// jede Spielerin gehört zu einer Seite (mit etwas Spielraum im Durchgang)
-const sideOf = new Map();
+// Er wandert mit: dorthin, wo gespielt wird, ein Stück voraus in Blickrichtung
+const sfA = new THREE.Vector3(), sfB = new THREE.Vector3();
 function updateShadowFocus() {
-  if (show.on) return game.day.setFocus(show.look.x > 34 ? 'B' : 'A');
-  const who = mode ? game.players.map((p) => p.mount?.pos ?? p.pos) : [];
-  if (!who.length) return game.day.setFocus(peek && peek[0] > 34 ? 'B' : 'A');
-  let a = 0, b = 0;
-  who.forEach((pos, i) => {
-    let s = sideOf.get(i) ?? (pos.x > 33 ? 'B' : 'A');
-    if (pos.x > 36) s = 'B'; else if (pos.x < 30) s = 'A';
-    sideOf.set(i, s);
-    if (s === 'A') a++; else b++;
-  });
-  return game.day.setFocus(a && b ? 'AB' : a ? 'A' : 'B');
+  const step = LOD.mobile ? 7 : 0, ahead = (cam, k) => cam.getWorldDirection(sfB).setY(0).normalize().multiplyScalar(k);
+  if (show.on || (!mode && !peek)) {
+    const c = show.on ? show.cam : menuCam, d = show.on ? c.position.distanceTo(show.look) : 30;
+    ahead(c, Math.min(60, d)).add(c.position);
+    return game.day.setFocus(sfB.x, sfB.z, THREE.MathUtils.clamp(26 + d * 0.8, 34, 95), step);
+  }
+  if (peek) { sfA.set(peek[3] - peek[0], 0, peek[5] - peek[2]); const l = sfA.length(); return game.day.setFocus(peek[0] + sfA.x / l * Math.min(l, 30), peek[2] + sfA.z / l * Math.min(l, 30), 48, step); }
+  const at = game.players.map((p) => ahead(p.cam, 18).add(p.mount?.pos ?? p.pos).clone());
+  if (at.length < 2) return game.day.setFocus(at[0].x, at[0].z, 44, step);
+  return game.day.setFocus((at[0].x + at[1].x) / 2, (at[0].z + at[1].z) / 2, Math.min(100, Math.ceil((44 + at[0].distanceTo(at[1]) / 2) / 8) * 8), step);
 }
 
 // ---------- Schleife ----------
+// Wer drückt gerade das Gras zur Seite? (die vier Figuren, die der Kamera am nächsten sind)
+const bodies = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0, r: 1 }));
+function updateGras(t) {
+  const land = game.world.landscape; if (!land?.on) return;
+  const c = views[0]?.cam.position, near = [];
+  if (c) {
+    for (const h of game.horses) near.push([h.pos.distanceTo(c), h, 1.15 * h.scale]);
+    if (!show.on) for (const p of game.players) if (!p.mount) near.push([p === game.players[0] ? 0 : p.pos.distanceTo(c), p, 0.62]);
+    near.sort((a, b) => a[0] - b[0]);
+  }
+  land.gras.update(t, near.slice(0, 4).map(([, o, r], i) => Object.assign(bodies[i], { x: o.pos.x, y: o.pos.y, z: o.pos.z, r })));
+}
 window.__skipIntro = () => endIntro();
 // Messhilfen (Selbsttest auf dem iPhone): Zeiten pro Bild, Auflösung, Schatten-Takt
 let shadowN = 0;
@@ -478,8 +529,10 @@ function frame(now) {
   let dt = Math.min(0.05, raw);
   last = now;
   autoQuality(raw);
+  menuPad();
   timer.tick(raw, !!mode && !paused && !document.hidden);
   if (!game.world) return;
+  game.nav?.tick();
   const tA = performance.now();
   const filming = show.on && !peek && (intro ? !paused : true);
   if (filming) {
@@ -527,7 +580,8 @@ function frame(now) {
   // Himmel hat sich geändert: Spiegelungen und Umgebungslicht neu aufnehmen
   if (game.day?.envDirty && game.world.landscape.on) { game.day.envDirty = false; renderer.shadowMap.needsUpdate = true; envShot(); }
   game.world.landscape?.update(now / 1000); waterU.uWT.value = now / 1000;
-  game.grass?.update(now / 1000, show.on ? [show.cam.position, show.look] : game.players.map((p) => p.pos));
+  game.grass?.update(now / 1000);
+  updateGras(now / 1000);
   game.atmo?.update(now / 1000, renderer.getPixelRatio());
   game.day?.update(dt, now / 1000, views);
   if (!paused || show.on) game.tracks?.update(dt);
@@ -546,8 +600,8 @@ function frame(now) {
     const v = views[i];
     if (v.view) {
       const p = mode && !show.on ? game.players[i] : null;
-      const focus = show.on ? show.focus : p ? v.cam.position.distanceTo(p.camLook) : 30;
-      v.view.render(v.x, 0, dt, now / 1000, focus);
+      const focus = show.on ? show.focus : peek ? Math.hypot(peek[3] - peek[0], peek[4] - peek[1], peek[5] - peek[2]) : p ? v.cam.position.distanceTo(p.camLook) : 30;
+      v.view.render(v.x, 0, dt, now / 1000, focus, LOD.mobile ? 0 : place === 'zimmer' ? 0.14 : show.on ? 0.15 : 0.05);
     } else {
       renderer.setScissorTest(views.length > 1);
       renderer.setViewport(v.x, 0, v.w, v.h);
@@ -595,12 +649,13 @@ setTimeout(async () => {
   game.race = new Race(game);
   game.world.landscape.setOn(true);
   game.topMap = buildTopMap(renderer, scene, LOD.mobile ? 1024 : 2048);
-  game.grass.addYard(game.world.landscape, game.topMap, AREA);
+  maskFromTop(game.topMap);
   // Handy: Kontaktschatten statt Schattenwurf für Kinder und Tiere, Schattenkarte nur selten neu
   if (LOD.mobile) { game.blobs = new BlobShadows(game, scene); hof.shadowEvery = 45; }
   game.ambient = new Ambient(game);
   if (!params.has('nosnow')) { game.snow = new Snow(game, scene); game.rain = new Rain(game, scene); }
   game.tracks = new Tracks(game, scene);
+  game.nav = new Nav(game);
   setPlace(place);
   const osel = document.getElementById('osel');
   if (osel) osel.addEventListener('change', (e) => setPlace(e.target.value));

@@ -1,10 +1,10 @@
 // Tageszeiten: Tag, Abendrot und Nacht – mit Lichterketten, Laternen, Glühwürmchen und Mondlicht
 import * as THREE from 'three';
 
+import { landY } from './terrain.js';
+const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), V4 = new THREE.Vector3();
 const C = (h) => new THREE.Color(h);
 const GREY = new THREE.Color(0xa9b0ba);
-// Schattenausschnitte: Hof (links), Nebenraum (rechts) oder beides (gröber)
-const FOCUS = { A: { x: 0, s: 1 }, B: { x: 56, s: 1 }, AB: { x: 27, s: 1.4 } };
 export const PHASES = {
   tag: {
     name: 'Tag ☀️', sunCol: C(0xfff0da), sunI: 2.7, sunPos: [-42, 40, 16], hemiSky: C(0xf4f6ff), hemiGround: C(0x6b5a4a), hemiI: 0.75,
@@ -24,14 +24,14 @@ export const PHASES = {
 };
 // Draußen: eigene Lichtwerte und Himmelsfarben (zen = oben, hor = Horizont, glow = um die Sonne, cl/cd = Wolken hell/dunkel, mt = Berge)
 const SKY = {
-  tag: { zen: C(0x1f63c4), hor: C(0xa9cfee), glow: C(0xffe2a8), cl: C(0xffffff), cd: C(0x9fb4cc), mt: C(0x6d83a0), stars: 0 },
+  tag: { zen: C(0x1559cc), hor: C(0xaed8f7), glow: C(0xffe2a8), cl: C(0xffffff), cd: C(0x9fb4cc), mt: C(0x6d83a0), stars: 0 },
   abend: { zen: C(0x34427f), hor: C(0xffb083), glow: C(0xff8f45), cl: C(0xffc49a), cd: C(0x8a5f86), mt: C(0x6a5580), stars: 0.12 },
   nacht: { zen: C(0x070d26), hor: C(0x24386c), glow: C(0x3a4f94), cl: C(0x46588c), cd: C(0x131b38), mt: C(0x1c294e), stars: 1 },
 };
 const OUT = {
-  tag: { sunCol: C(0xfff1d6), sunI: 3.5, sunPos: [-42, 38, 20], hemiSky: C(0xbfdcff), hemiGround: C(0x6f7a48), hemiI: 0.72, fillI: 0.22, env: 0.85, fog: C(0xb9d3ea), fogN: 70, fogF: 420, bloom: 0.16, expo: 1.12, sat: 1.2 },
-  abend: { sunCol: C(0xffa865), sunI: 3.9, sunPos: [-48, 15, 20], hemiSky: C(0xa3a4e0), hemiGround: C(0x5a3f34), hemiI: 0.62, fillI: 0.25, env: 0.75, fog: C(0xb98a9a), fogN: 60, fogF: 420, bloom: 0.34, expo: 1.2, sat: 1.22 },
-  nacht: { sunCol: C(0x9db8ff), sunI: 1.15, sunPos: [-34, 30, -30], hemiSky: C(0x4a62b0), hemiGround: C(0x1c2036), hemiI: 0.62, fillI: 0.14, env: 0.7, fog: C(0x1d2c57), fogN: 40, fogF: 250, bloom: 0.55, expo: 1.5, sat: 1.15 },
+  tag: { sunCol: C(0xfff1d6), sunI: 3.5, sunPos: [-42, 38, 20], hemiSky: C(0xbfdcff), hemiGround: C(0x6f7a48), hemiI: 0.72, fillI: 0.22, env: 0.85, fog: C(0xb9d3ea), fogN: 110, fogF: 720, bloom: 0.17, expo: 1.16, sat: 1.3 },
+  abend: { sunCol: C(0xffa865), sunI: 3.9, sunPos: [-48, 15, 20], hemiSky: C(0xa3a4e0), hemiGround: C(0x5a3f34), hemiI: 0.62, fillI: 0.25, env: 0.75, fog: C(0xb98a9a), fogN: 70, fogF: 520, bloom: 0.34, expo: 1.2, sat: 1.22 },
+  nacht: { sunCol: C(0x9db8ff), sunI: 1.15, sunPos: [-34, 30, -30], hemiSky: C(0x4a62b0), hemiGround: C(0x1c2036), hemiI: 0.62, fillI: 0.14, env: 0.7, fog: C(0x1d2c57), fogN: 50, fogF: 380, bloom: 0.55, expo: 1.5, sat: 1.15 },
 };
 for (const k in PHASES) { Object.assign(PHASES[k], SKY[k], { fogN: 60, fogF: 140 }); PHASES[k].out = { ...PHASES[k], ...OUT[k] }; }
 export const ORDER = ['tag', 'abend', 'nacht'];
@@ -121,7 +121,7 @@ export class Daylight {
       day_r: skyTex('day', false, true), dusk_r: skyTex('dusk', false, true), night_r: skyTex('night', false, true) };
     this.snow = false;
     this.rain = 0;          // 0..1 bewölkt (Regen)
-    this.focus = 'A';       // Schattenausschnitt: A = Hof, B = Wiese/Feld/Spielplatz, AB = beides
+    this.focus = { x: 0, z: 2, s: 44 };   // Schattenausschnitt: Mitte und halbe Größe (folgt den Kindern)
     this.uTime = { value: 0 };
     this.buildFairyLights();
     this.buildLamps();
@@ -211,7 +211,7 @@ export class Daylight {
 
   // ---------- Glühwürmchen ----------
   buildFireflies() {
-    const areas = [[-12, 18, -9, 12], [19, 31, -19, -10], [-27, -13, -2, 13], ...(this.world.fireflyAreas ?? [])];
+    const areas = [[-12, 18, -9, 12], [19, 31, -19, -10], [-27, -13, -2, 13], [8, 44, 27, 52], ...(this.world.fireflyAreas ?? [])];
     const N = 80 * areas.length;
     const pos = new Float32Array(N * 3), seed = new Float32Array(N);
     for (let i = 0; i < N; i++) {
@@ -219,6 +219,7 @@ export class Daylight {
       pos[i * 3] = a[0] + Math.random() * (a[1] - a[0]);
       pos[i * 3 + 1] = 0.3 + Math.random() * 2.4;
       pos[i * 3 + 2] = a[2] + Math.random() * (a[3] - a[2]);
+      pos[i * 3 + 1] += landY(pos[i * 3], pos[i * 3 + 2]);
       seed[i] = Math.random() * 100;
     }
     const g = new THREE.BufferGeometry();
@@ -271,9 +272,7 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = dot(q, q); if (r > 0.25) di
     // Regen: Sonne gedämpft und grauer, Himmel diffuser
     const r = this.rain, land = this.land?.on ? this.land : null, sn = this.snowK ?? 0;
     this.sun.color.copy(c.sunCol).lerp(GREY, r * 0.5); this.sun.intensity = c.sunI * (1 - r * 0.55);
-    const F = FOCUS[this.focus] ?? FOCUS.A;
-    this.sun.position.set(c.sunPos[0] + F.x, c.sunPos[1], c.sunPos[2]);
-    this.sun.target.position.set(F.x, 0, 2);
+    this.placeSun(c.sunPos);
     this.hemi.color.copy(c.hemiSky).lerp(GREY, r * 0.35); this.hemi.groundColor.copy(c.hemiGround); this.hemi.intensity = c.hemiI * (1 + r * 0.12);
     this.fill.color.copy(c.fillCol); this.fill.intensity = c.fillI;
     this.scene.environmentIntensity = this.envBase * c.env * (1 - r * 0.2);
@@ -303,16 +302,25 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = dot(q, q); if (r > 0.25) di
     }
   }
   wins() { return [this.world.winGlow, ...(this.world.winGlows ?? [])].filter(Boolean); }
-  // Schattenausschnitt umsetzen (die Sonne wandert mit, damit das Schattenbild scharf bleibt)
-  setFocus(f) {
-    if (f === this.focus || !FOCUS[f]) return false;
-    this.focus = f;
-    const cam = this.sun.shadow.camera, F = FOCUS[f];
-    if (!this.baseCam) this.baseCam = { left: cam.left, right: cam.right, top: cam.top, bottom: cam.bottom };
-    for (const k in this.baseCam) cam[k] = this.baseCam[k] * F.s;
-    cam.updateProjectionMatrix();
-    this.apply(this.cur, this.cur, 1);
+  // Schattenausschnitt umsetzen: Die Sonne wandert in ganzen Schattenpunkten mit, dadurch bleiben alle Schatten
+  // scharf und flimmern nicht. step = kleinste Bewegung in m (am Handy grob, weil dort selten neu gezeichnet wird)
+  setFocus(x, z, s, step = 0) {
+    const f = this.focus, size = Math.abs(s - f.s) > f.s * 0.06, st = step || (2 * f.s) / this.sun.shadow.mapSize.x;
+    if (!size && Math.hypot(x - f.x, z - f.z) < st) return false;
+    f.x = x; f.z = z;
+    if (size || !this.camSet) {
+      f.s = s; this.camSet = true; const cam = this.sun.shadow.camera;
+      cam.left = cam.bottom = -s; cam.right = cam.top = s; cam.near = 2; cam.far = 170; cam.updateProjectionMatrix();
+      this.sun.shadow.normalBias = 0.02 + s * 0.00035;
+    }
+    this.placeSun(this.cur.sunPos);
     return true;
+  }
+  placeSun(p) {
+    const f = this.focus, d = V1.set(p[0], p[1], p[2] - 2), R = V2.set(0, 1, 0).cross(d).normalize(), U = V3.copy(d).cross(R).normalize();
+    const tx = (2 * f.s) / this.sun.shadow.mapSize.x, y = this.land?.on ? landY(f.x, f.z) : 0, C = V4.set(f.x, y, f.z), a = C.dot(R), b = C.dot(U);
+    C.addScaledVector(R, Math.round(a / tx) * tx - a).addScaledVector(U, Math.round(b / tx) * tx - b);
+    this.sun.target.position.copy(C); this.sun.position.copy(C).addScaledVector(d, 80 / d.length());
   }
   setSnow(k) { if (Math.abs(k - (this.snowK ?? 0)) < 1e-4) return; this.snowK = k; if (this.k >= 1) this.apply(this.cur, this.cur, 1); if (k === 0 || k === 1) this.envDirty = true; }
   setRain(r) {
